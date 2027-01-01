@@ -1,3 +1,4 @@
+import ClubSelect from './components/ClubSelect.jsx';
 import React,{useState} from 'react';
 import {auth} from './firebase';
 import {fechaReto,temporadaReto,temporadaValidaReto,CATEGORIAS_RETOS} from '../server/retos-altamira.js';
@@ -64,7 +65,7 @@ export default function AlbumAltamira({temporadaActual='2026/27',categoria='juve
   <label>Temporada<input disabled={ocupado} value={temporada} maxLength={7} onChange={e=>{setTemporada(e.target.value);setDatos(null);setPartidoId('');setConfirmacion(false);}} style={campo}/></label>
   <button type="button" disabled={ocupado||!temporadaValidaReto(temporada)} onClick={consultar} style={{...campo,margin:'10px 0'}}>Consultar recuerdos</button>
   {gestion&&<form onSubmit={guardar} style={{display:'grid',gap:8}}>
-   <label>Encuentro<select disabled={ocupado} value={partidoId} onChange={e=>{setPartidoId(e.target.value);setConfirmacion(false);}} style={campo}><option value="">Selecciona un acta oficial</option>{opciones.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||'Encuentro'} · Acta {p.codActa}</option>)}</select></label>
+   <label>Encuentro<ClubSelect disabled={ocupado} value={partidoId} onChange={e=>{setPartidoId(e.target.value);setConfirmacion(false);}}><option value="">Selecciona un acta oficial</option>{opciones.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||'Encuentro'} · Acta {p.codActa}</option>)}</ClubSelect></label>
    <label>Título<input disabled={ocupado} required minLength={3} maxLength={80} value={titulo} onChange={e=>{setTitulo(e.target.value);setConfirmacion(false);}} style={campo}/></label>
    <label>Valoración del equipo<textarea disabled={ocupado} required minLength={20} maxLength={300} value={comentario} onChange={e=>{setComentario(e.target.value);setConfirmacion(false);}} style={campo}/></label>
    <label><input disabled={ocupado} type="checkbox" checked={confirmacion} onChange={e=>setConfirmacion(e.target.checked)}/> Confirmo que es una valoración colectiva, sin nombres, datos personales o médicos.</label>

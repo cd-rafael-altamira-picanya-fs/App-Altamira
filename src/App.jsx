@@ -295,10 +295,12 @@ function SelectorNacimientoAltamira({value,onChange,id='fecha-nacimiento-registr
 }
 
 function RelacionFamiliarAltamira({value,onChange,options,required=false,etiqueta='Relación familiar',placeholder='Seleccionar'}) {
- const [abierto,setAbierto]=React.useState(false);
+ const opciones = Object.entries(options || {}).filter(([v])=>v!=='');
  return <div style={{display:'grid',gap:6,minWidth:0}}>
- <button type="button" aria-expanded={abierto} aria-label={etiqueta} onClick={()=>setAbierto(v=>!v)} style={{background:'#102744',color:'#fff',border:'1px solid #CAAA35',borderRadius:12,padding:14,textAlign:'left',fontSize:16,width:'100%'}}>{options[value]||placeholder} <span style={{float:'right',color:'#f4d36a'}}>⌄</span></button>
- {abierto&&<div role="group" aria-label={etiqueta} style={{display:'grid',gap:4,border:'1px solid #CAAA35',borderRadius:12,padding:6,background:'#102744'}}>{Object.entries(options).map(([v,n])=><button key={v} type="button" aria-pressed={value===v} onClick={()=>{onChange(v);setAbierto(false);}} style={{padding:12,border:'1px solid #CAAA35',borderRadius:8,textAlign:'left',background:value===v?'#CAAA35':'#102744',color:value===v?'#102744':'#fff'}}>{n}</button>)}</div>}
+ <ClubSelect value={value??''} aria-label={etiqueta} required={required} placeholder={placeholder} onChange={e=>onChange(e.target.value)}>
+   <option value="" disabled={required||!opciones.length}>{options?.['']||placeholder}</option>
+   {opciones.map(([v,n])=><option key={v} value={v}>{n}</option>)}
+ </ClubSelect>
  {required&&!value&&<small style={{color:'#f4d36a'}}>Selecciona una relación.</small>}
  </div>;
 }
@@ -2171,10 +2173,12 @@ function SelectorCategoriaYGenero({ valorActual, onChangeValor }) {
     : textoActual.endsWith('♂')
     ? '♂'
     : '';
-  const baseActual = CATEGORIAS_BASE.find((c) => textoActual.startsWith(c)) || '';
+  const esValenta = textoActual.startsWith('Promoción Valenta');
+  const baseActual = esValenta ? 'Promoción Valenta' : CATEGORIAS_BASE.find((c) => textoActual.startsWith(c)) || '';
 
   const seleccionar = (nuevaBase, nuevoGenero) => {
-    const baseElegida = nuevaBase || baseActual || 'Juvenil';
+    const baseElegida = nuevaBase || baseActual;
+    if (!baseElegida || (esValenta && nuevoGenero !== '♀')) return;
     const generoElegido = nuevoGenero || generoActual || '♂';
     onChangeValor(`${baseElegida} ${generoElegido}`);
   };
@@ -2197,6 +2201,7 @@ function SelectorCategoriaYGenero({ valorActual, onChangeValor }) {
         <button
           type="button"
           className={`btn-genero ${generoActual === '♂' ? 'activo-hombre' : ''}`}
+          disabled={!baseActual || esValenta} aria-pressed={generoActual === '♂'}
           onClick={() => seleccionar(baseActual, '♂')}
         >
           <span>{baseActual || 'Categoría'}</span>
@@ -2205,6 +2210,7 @@ function SelectorCategoriaYGenero({ valorActual, onChangeValor }) {
         <button
           type="button"
           className={`btn-genero ${generoActual === '♀' ? 'activo-mujer' : ''}`}
+          disabled={!baseActual} aria-pressed={generoActual === '♀'}
           onClick={() => seleccionar(baseActual, '♀')}
         >
           <span>{baseActual || 'Categoría'}</span>
@@ -6452,9 +6458,9 @@ function PortalAltaReal({perfil,onSalir,onConfirmada}){
       {estado&&<p>{estado.nombre}</p>}
       {estado?.estado==='pendiente'?<p>Tu correo está verificado. Completa los datos deportivos para contrastarlos con la plantilla de Altamira.</p>:!error?<p role="status">Comprobando inscripción…</p>:null}
       {estado?.estado==='pendiente'&&<form onSubmit={e=>prevalidar(e,Boolean(codigoInvitacion.trim()))} style={{display:'grid',gap:12}}>
-        <label>Categoría<select required value={categoria} onChange={e=>{setCategoria(e.target.value);setResultadoPre('');setPrevalidada(false)}} style={{width:'100%',padding:10,borderRadius:8}}><option value="">Selecciona categoría</option>{['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'].map(c=><option key={c}>{c}</option>)}</select></label>
+        <label>Categoría<ClubSelect required value={categoria} onChange={e=>{setCategoria(e.target.value);setResultadoPre('');setPrevalidada(false)}}><option value="">Selecciona categoría</option>{['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'].map(c=><option key={c}>{c}</option>)}</ClubSelect></label>
         <label>Dorsal<input required type="text" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} value={dorsal} onChange={e=>{setDorsal(e.target.value);setResultadoPre('');setPrevalidada(false)}} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box'}}/></label>
-        <label>Posición<select required value={posicion} onChange={e=>{setPosicion(e.target.value);setResultadoPre('');setPrevalidada(false)}} style={{width:'100%',padding:10,borderRadius:8}}><option value="">Selecciona posición</option>{['Portero/a','Cierre','Ala','Pivot'].map(p=><option key={p}>{p}</option>)}</select></label>
+        <label>Posición<ClubSelect required value={posicion} onChange={e=>{setPosicion(e.target.value);setResultadoPre('');setPrevalidada(false)}}><option value="">Selecciona posición</option>{['Portero/a','Cierre','Ala','Pivot'].map(p=><option key={p}>{p}</option>)}</ClubSelect></label>
         <label>Código privado (solo si no tenías correo asociado)<input autoComplete="off" maxLength={32} value={codigoInvitacion} onChange={e=>{setCodigoInvitacion(e.target.value);setPrevalidada(false)}} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box'}}/></label>
         <button type="submit" className="btn-primary" disabled={comprobando||!categoria||!dorsal||!posicion}>{comprobando?'Comprobando…':codigoInvitacion.trim()?'Confirmar con código':'Comprobar datos deportivos'}</button>
         {resultadoPre&&<p role="status">{resultadoPre}</p>}
@@ -12083,8 +12089,8 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
             )}
           </div>
         </div>
-        {isAdmin && (
-          <button className="btn-danger" onClick={() => handleDelete('perfiles', item.id)}>
+        {isAdmin && FIRESTORE_LEGADO_PERMITIDO && (
+          <button type="button" aria-label="Eliminar perfil" className="btn-danger" onClick={() => handleDelete('perfiles', item.id)}>
             <Trash2 size={14} />
           </button>
         )}
@@ -12188,7 +12194,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
           <section className="home-hero">
             <div className="home-hero-inner portada-impacto-publica"><style>{`@media screen{.home-hero .home-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.home-hero .home-quick-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:10px 5px;border:1px solid #caaa35;border-radius:14px;background:linear-gradient(145deg,#244b76,#0c1f3b);color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:800;white-space:normal;overflow-wrap:anywhere}.home-hero .home-quick-grid button:focus-visible{outline:2px solid #fff;outline-offset:2px}}`}</style>
               <div className="portada-impacto-cubierta"><div className="portada-impacto-marca"><div className="home-eyebrow">FÚTBOL SALA · PICANYA</div><h2>C.D. Rafael Altamira <span>Picanya</span></h2><p>Un escudo. Una familia.</p></div><div className="portada-impacto-emblema">
-              {sesionIniciada && perfil && <PortalFamilias key={perfil.id||perfil.authUid} uid={perfil.authUid||perfil.id} categoria={perfil.categoria} gestion={isAdmin&&gestionPremiosVisible} avisos={Array.isArray(avisos)?avisos:[]} partidos={(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.id&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial&&p.rival&&!/descans/i.test(p.rival+' '+p.condicion)).map(p=>({id:p.id,categoria:p.categoria,rival:p.rival,titulo:'Partido contra '+p.rival,tipo:'Partido',fecha:fechaPremiosISO(p.fecha)||p.fecha,hora:p.hora,lugar:p.pabellon,pabellon:p.pabellon,direccion:p.direccion,ubicacionConfirmada:p.ubicacionConfirmada===true,visibleFamilias:true,disputado:false,esLocal:String(p.condicion).toLowerCase()!=='visitante'}))} abrir={destino=>{if(destino==='calendario'){setPartidosSubtab('calendario');setTab('partidos');}else if(destino==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else setTab('avisos');}}/>}<EscudoAnimadoBienvenida activo={!sesionIniciada}/>
+              <EscudoAnimadoBienvenida activo={!sesionIniciada}/>
               </div></div>
               <div className="home-actions portada-impacto-acciones">
                 <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
@@ -13169,6 +13175,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               title="Abrir mi perfil"
               aria-label={`Abrir mi perfil: ${perfil?.nombre || 'usuario'}`}
               onClick={() => {
+                setPerfilSubtab('mi-perfil');
                 setTab('perfil');
                 setShowForm(false);
                 setEditandoAvisoId(null);
@@ -13437,6 +13444,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               {sesionIniciada && perfil&&<PortadaDeportivaAltamira perfil={perfil} partidos={partidosLista} esEquipoClub={esNombreEquipoAltamira} normalizarCategoria={normalizarCategoria} nombreClub={NOMBRE_CLUB_APP} esGestor={Boolean(isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} esTecnico={esEntrenador(perfil)} avisosSinLeer={resumenPanelDirectiva.avisosSinLeer}
                 onAbrir={id=>{setShowForm(false);setEditandoAvisoId(null);if(id==='gestion'){setPerfilSubtab('panel-directiva');setTab('perfil');}else if(id==='asistencia'||id==='calendario'){setPartidosSubtab(id);setTab('partidos');}else if(id==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else if(id==='plantilla'){if(CATEGORIAS_CLUB.includes(perfil.categoria))setCategoriaPlantillaActiva(perfil.categoria);setTab('plantilla');}else setTab(id);}}
                 onPartido={p=>{setPartidosSubtab('partidos');setTab('partidos');setPartidoSeleccionadoDetalle(p);}}/>}
+              {sesionIniciada && perfil && auth.currentUser && <div className="card espacio-familias"><PortalFamilias key={perfil.id||perfil.authUid} uid={perfil.authUid||perfil.id} categoria={perfil.categoria} gestion={isAdmin&&gestionPremiosVisible} avisos={Array.isArray(avisos)?avisos:[]} partidos={(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.id&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial&&p.rival&&!/descans/i.test(p.rival+' '+p.condicion)).map(p=>({id:p.id,categoria:p.categoria,rival:p.rival,titulo:'Partido contra '+p.rival,tipo:'Partido',fecha:fechaPremiosISO(p.fecha)||p.fecha,hora:p.hora,lugar:p.pabellon,pabellon:p.pabellon,direccion:p.direccion,ubicacionConfirmada:p.ubicacionConfirmada===true,visibleFamilias:true,disputado:false,esLocal:String(p.condicion).toLowerCase()!=='visitante'}))} abrir={destino=>{if(destino==='calendario'){setPartidosSubtab('calendario');setTab('partidos');}else if(destino==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else setTab('avisos');}}/></div>}
               <FavoritosAltamira uid={sesionIniciada?String(auth.currentUser?.uid||''):''} perfilKey={String(perfil?.gestionProfileId||perfil?.id||'jugador')} onAbrir={id=>{setShowForm(false);setEditandoAvisoId(null);if(['partidos','marcadores','calendario'].includes(id)){setPartidosSubtab(id);setTab('partidos');}else if(id==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else if(id==='plantilla'){if(CATEGORIAS_CLUB.includes(perfil.categoria))setCategoriaPlantillaActiva(perfil.categoria);setTab('plantilla');}else setTab(id);}}/>
               <AjustesAccesibilidadAltamira/>
               {sesionIniciada && perfil?.rol==='Jugador' && <section aria-label="Mi espacio deportivo" style={{margin:'14px 0',padding:14,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#244b76,#0c1f3b)',color:'#fff'}}><h3 style={{color:'#f4d36a',margin:'0 0 8px'}}>Mi espacio deportivo</h3><div style={{margin:"8px 0",fontSize:12}}>Tu espacio privado · Temporada {medallasDatos.temporadaActual||"2026/27"}</div><details><summary>Orientación sobre objetivos deportivos (sin registro de objetivos)</summary><p style={{color:"#f4d36a"}}>Cada entrenamiento cuenta. Compite con respeto y mejora a tu ritmo.</p><p>El esfuerzo, el compañerismo y el juego limpio también son victorias.</p><p>Elige con tu entrenador objetivos de esfuerzo, asistencia y mejora técnica. Consulta tus progresos en tu ficha deportiva.</p></details><button type="button" className="btn-rsvp" onClick={()=>setTab('avisos')}>Mis avisos del club</button><small style={{display:"block",marginTop:4}}>Consulta los avisos disponibles para tu perfil.</small>{(()=>{const f=String(perfil.fechaNacimiento||"");const hoy=new Date();const mes=String(hoy.getMonth()+1).padStart(2,"0");const dia=String(hoy.getDate()).padStart(2,"0");return /^\d{4}-\d{2}-\d{2}$/.test(f)&&f.slice(5)===mes+"-"+dia?<p role="status" style={{color:"#f4d36a"}}>🎂 ¡Feliz cumpleaños de parte de tu familia Altamira!</p>:null})()}<a className="btn-rsvp" style={{display:"block",textAlign:"center",marginTop:8}} href={"https://wa.me/?text="+encodeURIComponent("C.D. Rafael Altamira Picanya · Un escudo, una familia. "+window.location.origin)} target="_blank" rel="noopener noreferrer">Compartir enlace del club</a><p>{perfil.categoria||'Categoría pendiente de asignar'}</p><div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}><button type="button" className="btn-rsvp" onClick={()=>{setPerfilSubtab('mi-perfil');setTab('perfil');}}>Mi perfil deportivo</button><button type="button" className="btn-rsvp" onClick={()=>{if(CATEGORIAS_CLUB.includes(perfil.categoria))setCategoriaPlantillaActiva(perfil.categoria);setTab('plantilla');}}>Mi equipo</button><button type="button" className="btn-rsvp" onClick={()=>{setPartidosSubtab('calendario');setTab('partidos');}}>Calendario</button><button type="button" className="btn-rsvp" onClick={()=>setTab('premios')}>Premios</button></div></section>}
@@ -13862,7 +13870,17 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div
                       key={pt?.id || `marcador_${idx}`}
                       className="card partido-card"
-                      onClick={() => setPartidoSeleccionadoDetalle(pt)}
+                      role="group" tabIndex={0} aria-keyshortcuts="Enter Space"
+                      aria-label={['Ver partido',pt.rival,pt.fecha].filter(Boolean).join(' ')}
+                      onKeyDown={e=>{
+                        if(e.target===e.currentTarget && (e.key==='Enter'||e.key===' ')){
+                          e.preventDefault();
+                          setPartidoSeleccionadoDetalle(pt);
+                        }
+                      }}
+                      onClick={e=>{
+                        if(!e.target.closest?.('button,a,input,select,textarea,details,label,[role="button"]')) setPartidoSeleccionadoDetalle(pt);
+                      }}
                       style={{ cursor: 'pointer' }}
                     >
                       <div className="aviso-card-top partido-cabecera-bandera">
@@ -13930,7 +13948,17 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <div
                     key={pt?.id || `pt_${idx}`}
                     className="card partido-card"
-                    onClick={() => setPartidoSeleccionadoDetalle(pt)}
+                    role="group" tabIndex={0} aria-keyshortcuts="Enter Space"
+                      aria-label={['Ver partido',pt.rival,pt.fecha].filter(Boolean).join(' ')}
+                      onKeyDown={e=>{
+                        if(e.target===e.currentTarget && (e.key==='Enter'||e.key===' ')){
+                          e.preventDefault();
+                          setPartidoSeleccionadoDetalle(pt);
+                        }
+                      }}
+                      onClick={e=>{
+                        if(!e.target.closest?.('button,a,input,select,textarea,details,label,[role="button"]')) setPartidoSeleccionadoDetalle(pt);
+                      }}
                     style={{ cursor: 'pointer', ...(esSiguientePendiente ? {border:'2px solid #caaa35'} : {}) }}
                   >
                     {esSiguientePendiente && <CuentaAtrasEncuentro instante={siguientePendiente.instante}/>}
@@ -15312,7 +15340,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div key={j.id} className="card ficha-tarjeta-vertical plantilla-compacta-unificada" data-genero-deportivo={String(j.categoria||'').includes('♀')?'femenino':String(j.categoria||'').includes('♂')?'masculino':'sin-genero'} style={{display:'block',minWidth:0,maxWidth:'100%',padding:10}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                   <CabeceraPlantillaCompacta jugador={j} foto={foto}/>
                   
-                  {renderFichaCompartida({...j,foto}, (puedeVerTelefonosPrivados&&telJugador||isAdmin)&&<details onClick={e=>e.stopPropagation()} style={{marginTop:6}}><summary style={{fontSize:12,cursor:'pointer'}}>Gestión del jugador</summary>{puedeVerTelefonosPrivados&&telJugador&&<a href={`tel:${telJugador}`}><Phone size={12}/> {telJugador}</a>}{isAdmin&&<button type="button" className="btn-danger" aria-label="Eliminar jugador" onClick={()=>handleDelete('plantilla',j.id)}><Trash2 size={14}/></button>}</details>)}
+                  {renderFichaCompartida({...j,foto}, (puedeVerTelefonosPrivados&&telJugador||(isAdmin&&FIRESTORE_LEGADO_PERMITIDO))&&<details onClick={e=>e.stopPropagation()} style={{marginTop:6}}><summary style={{fontSize:12,cursor:'pointer'}}>Gestión del jugador</summary>{puedeVerTelefonosPrivados&&telJugador&&<a href={`tel:${telJugador}`}><Phone size={12}/> {telJugador}</a>}{isAdmin&&FIRESTORE_LEGADO_PERMITIDO&&<button type="button" className="btn-danger" aria-label="Eliminar jugador" onClick={()=>handleDelete('plantilla',j.id)}><Trash2 size={14}/></button>}</details>)}
                 </div>
               );
             })}
@@ -15358,8 +15386,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           )}
                         </div>
                       </div>
-                      {isAdmin && (
-                        <button className="btn-danger" onClick={() => handleDelete('plantilla', j.id)}>
+                      {isAdmin && FIRESTORE_LEGADO_PERMITIDO && (
+                        <button type="button" aria-label="Eliminar jugador" className="btn-danger" onClick={() => handleDelete('plantilla', j.id)}>
                           <Trash2 size={14} />
                         </button>
                       )}
@@ -15442,7 +15470,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               {cambioManual && <form className="form-box" style={{background:"#10243e",color:"#fff",border:"1px solid #caaa35",borderRadius:14,padding:14,display:"grid",gap:12}} onSubmit={enviarCambioManual}>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Categoría<ClubSelect required value={cambioManual.categoria} onChange={e=>setCambioManual({...cambioManual,categoria:e.target.value,partidoId:''})}><option value="">Seleccionar categoría</option>{COMPETICIONES_FFCV.map(c=><option key={c} value={c}>{c}</option>)}</ClubSelect></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Partido<ClubSelect required value={cambioManual.partidoId} onChange={e=>setCambioManual({...cambioManual,partidoId:e.target.value})}><option value="">Seleccionar partido</option>{partidosCambioManual.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.local} - {p.visitante}</option>)}</ClubSelect></label>
-                <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nueva fecha<input style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} type="date" value={cambioManual.fecha} onChange={e=>setCambioManual({...cambioManual,fecha:e.target.value})}/></label>
+                <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nueva fecha<ClubDate value={cambioManual.fecha} onChange={e=>setCambioManual({...cambioManual,fecha:e.target.value})}/></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nueva hora<input style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} type="time" value={cambioManual.hora} onChange={e=>setCambioManual({...cambioManual,hora:e.target.value})}/></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nuevo pabellón<input style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} maxLength={200} value={cambioManual.pabellon} onChange={e=>setCambioManual({...cambioManual,pabellon:e.target.value})}/></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Observaciones<textarea style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} maxLength={1000} value={cambioManual.observacion} onChange={e=>setCambioManual({...cambioManual,observacion:e.target.value})}/></label>
@@ -16263,8 +16291,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                         <strong>Registros guardados</strong>
                         <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder={areaDirectivaActual.area==='analisis_rivales'?'Buscar rival, categoría o sistema…':'Buscar jugador, categoría, temporada…'} value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:10,borderRadius:8,minWidth:0,width:"100%",boxSizing:"border-box",minHeight:44,background:"#102b4e",color:"#ffffff",border:"1px solid #caaa35"}} />
-                        <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
-                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) && <><option value="caducados">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión atrasada':'Caducados'}</option><option value="proximos">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión en 30 días':'Vencen en 30 días'}</option></>}
+                        <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={['caducados','proximos'].includes(filtroAreaDirectiva) && !['disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) ? 'activos' : filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
+                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) && [<option key="caducados" value="caducados">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión atrasada':'Caducados'}</option>,<option key="proximos" value="proximos">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión en 30 días':'Vencen en 30 días'}</option>]}
                         </ClubSelect>
                       </div>
                       {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
@@ -17090,7 +17118,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles,permiteCelebra=fals
     {cuentasVinculables.jugadorId===jugadorId&&cuentasVinculables.motivo&&<p role="status">{cuentasVinculables.motivo}</p>}
     <label style={{display:permiteCelebra&&perfilId&&nacimientoCelebra?'flex':'none',gap:8,alignItems:'flex-start'}}><input type="checkbox" checked={contratoCelebra} disabled={ocupado} onChange={e=>setContratoCelebra(e.target.checked)}/> El contrato firmado del menor autoriza las felicitaciones y la publicación anticipada del nombre, día, mes y fotografía autorizada en Altamira Celebra. He comprobado que la fecha de nacimiento coincide con el contrato, que sigue vigente y que no consta ninguna retirada.</label>
     {permiteCelebra&&perfilId&&nacimientoCelebra&&<p>Fecha de nacimiento registrada: {nacimientoCelebra.split('-').reverse().join('/')}. Compruébala con el contrato antes de marcar la autorización.</p>}
-    {permiteCelebra&&perfilId&&contratoCelebra&&nacimientoCelebra&&<div style={{display:'grid',gap:8}}><label>Autorización vigente al menos hasta<input className="field-input" type="date" disabled={ocupado} value={finCelebra} onChange={e=>setFinCelebra(e.target.value)}/></label><p>Al confirmar el alta también se activarán el calendario y las felicitaciones. No se sube ningún documento.</p></div>}
+    {permiteCelebra&&perfilId&&contratoCelebra&&nacimientoCelebra&&<div style={{display:'grid',gap:8}}><label>Autorización vigente al menos hasta<ClubDate disabled={ocupado} value={finCelebra} onChange={e=>setFinCelebra(e.target.value)}/></label><p>Al confirmar el alta también se activarán el calendario y las felicitaciones. No se sube ningún documento.</p></div>}
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!perfilId||(contratoCelebra&&(!nacimientoCelebra||!finCelebra))} onClick={vincular}>{permiteCelebra&&contratoCelebra?'Confirmar alta y activar Celebra':'Confirmar vínculo'}</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {cargado===partidoId&&partidoId&&(()=>{

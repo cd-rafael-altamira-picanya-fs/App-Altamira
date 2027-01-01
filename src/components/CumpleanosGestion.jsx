@@ -1,3 +1,4 @@
+import ClubDate from './ClubDate.jsx';
 import './CumpleanosPanel.css';
 import React,{useEffect,useState,useRef} from 'react';
 import CumpleanosPersonal from './CumpleanosPersonal.jsx';
@@ -35,7 +36,7 @@ export default function CumpleanosGestion({perfil,usuario,escudo,mostrarFormular
     <h3 style={{color:'#f4d36a'}}>Tu cumpleaños Altamira</h3>
     <p>Completa tu fecha de nacimiento para recibir tu felicitación. Se guarda de forma privada.</p>
     <form onSubmit={async e=>{e.preventDefault();if(ocupado||bloqueo.current)return;if(!nacimientoValido(fecha)){setError('Introduce una fecha válida.');return;}bloqueo.current=true;revision.current++;setOcupado(true);setError('');try{setEstado(await consultar('birthday-save',fecha));setFecha('');}catch{setError('No se pudo guardar. Inténtalo de nuevo.');}finally{bloqueo.current=false;setOcupado(false);}}}>
-      <label>Fecha de nacimiento <input disabled={ocupado} type="date" required max={fechaMadrid()} value={fecha} onChange={e=>setFecha(e.target.value)}/></label>
+      <label>Fecha de nacimiento <ClubDate disabled={ocupado} required max={fechaMadrid()} value={fecha} onChange={e=>setFecha(e.target.value)}/></label>
       {error&&<p role="alert">{error}</p>}
       <button className="btn-primary" disabled={ocupado} type="submit">{ocupado?'Guardando…':'Guardar fecha'}</button>
     </form>

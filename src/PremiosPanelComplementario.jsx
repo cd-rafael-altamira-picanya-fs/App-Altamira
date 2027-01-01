@@ -1,3 +1,4 @@
+import ClubSelect from './components/ClubSelect.jsx';
 import { ESCUDO_CLUB } from './escudo-club.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -198,7 +199,7 @@ function SuperacionPersonal({registros}){
  if(!temporadas.length)return null;
  return <section className="premios-no-print" style={{padding:13,borderRadius:12,border:'1px solid #caaa35',background:'#102b4e',color:'#fff'}}>
   <h3 style={{color:'#f4d36a',margin:'0 0 8px'}}>🎯 Mis hitos y superación</h3>
-  <label style={{display:'block',fontSize:12,color:'#fff'}}>Temporada <select value={temporada} onChange={e=>setSeleccion(e.target.value)} style={{marginLeft:8,padding:7,color:'#fff',background:'#193c65'}}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>
+  <label style={{display:'block',fontSize:12,color:'#fff'}}>Temporada <ClubSelect value={temporada} onChange={e=>setSeleccion(e.target.value)}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</ClubSelect></label>
   <section aria-label="Nivel de prestigio personal" style={{marginTop:10,padding:12,border:'1px solid #caaa35',borderRadius:10,background:'#193c65'}}>
    <strong style={{display:'block',fontSize:19,color:'#f4d36a'}}>{nivel?nivel[0]+' '+nivel[1]:'🌱 Primer paso'} · Prestigio</strong>
    <p style={{fontSize:12,color:'#fff'}}>{ids.size} tipos de medallas activas en la temporada seleccionada.</p>
@@ -282,7 +283,7 @@ function TrofeoVestuario({registros,abrirPremio}){
   <div style={{textAlign:'center',fontSize:42}} aria-hidden="true">🏆</div>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>TROFEO ITINERANTE DEL VESTUARIO</h3>
   <p style={{fontSize:12,color:'#fff'}}>Celebramos las acciones ejemplares reconocidas por el cuerpo técnico, sin quitar a nadie sus premios anteriores.</p>
-  <label style={{fontSize:12,color:'#fff'}}>Semana del <select value={semana} onChange={e=>setElegida(e.target.value)} style={{padding:7,color:'#fff',background:'#193c65',maxWidth:'100%'}}>{semanas.map(d=><option key={d} value={d}>{d.split('-').reverse().join('/')}{d===actual?' · Actual':''}</option>)}</select></label>
+  <label style={{fontSize:12,color:'#fff'}}>Semana del <ClubSelect value={semana} onChange={e=>setElegida(e.target.value)}>{semanas.map(d=><option key={d} value={d}>{d.split('-').reverse().join('/')}{d===actual?' · Actual':''}</option>)}</ClubSelect></label>
   {lista.length?lista.map(p=><article key={p.id} style={{padding:10,marginTop:8,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'}</strong><p style={{fontSize:12,color:'#fff',overflowWrap:'anywhere'}}>{p.motivo||'Reconocimiento acreditado por el cuerpo técnico.'}</p><button type="button" onClick={()=>abrirPremio(p)} style={{padding:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #caaa35',borderRadius:8}}>Ver reconocimiento</button></article>):<p style={{fontSize:12,color:'#fff'}}>Sin trofeos itinerantes registrados en esta semana.</p>}
   <p style={{fontSize:11,color:'#dbeafe'}}>Trofeos concedidos para cada semana. Pueden reconocerse varios jugadores, sin retirar distinciones anteriores.</p>
  </section>;
@@ -306,7 +307,7 @@ function VestuarioSuenos(){
   {objetivo&&<div style={{marginTop:10,padding:10,background:'#193c65',borderRadius:9}}>
    <strong style={{color:'#f4d36a'}}>{objetivo[2]}</strong><p style={{fontSize:12,color:'#fff'}}>{objetivo[3]}</p>
    <label style={{display:'block',fontSize:12,color:'#fff'}}>Mi próximo paso (opcional, sin datos personales)<textarea rows={3} maxLength={240} value={paso} onChange={e=>setPaso(e.target.value)} style={{display:'block',width:'100%',boxSizing:'border-box',padding:8,background:'#102b4e',color:'#fff',border:'1px solid #8199b7',borderRadius:8}}/></label>
-   <label style={{display:'block',margin:'8px 0',fontSize:12,color:'#fff'}}>Quiero revisar mi objetivo <select value={momento} onChange={e=>setMomento(e.target.value)} style={{padding:6,background:'#102b4e',color:'#fff'}}><option value="semana">Esta semana</option><option value="mes">Este mes</option><option value="sin-plazo">A mi ritmo</option></select></label>
+   <label style={{display:'block',margin:'8px 0',fontSize:12,color:'#fff'}}>Quiero revisar mi objetivo <ClubSelect value={momento} onChange={e=>setMomento(e.target.value)}><option value="semana">Esta semana</option><option value="mes">Este mes</option><option value="sin-plazo">A mi ritmo</option></ClubSelect></label>
    <button type="button" onClick={()=>{setElegido('');setPaso('');setMomento('semana');}} style={{padding:8,border:'1px solid #caaa35',borderRadius:8,background:'#102b4e',color:'#f4d36a'}}>Limpiar borrador</button>
   </div>}
   <p style={{fontSize:11,color:'#dbeafe'}}>Borrador privado de esta pantalla, sin almacenamiento ni envío. No crea recordatorios, no comparte objetivos ni registra cumplimiento. Se pierde al salir. Puedes comentarlo voluntariamente con tu entrenador.</p>
@@ -352,7 +353,7 @@ function ADNPersonalAltamira({registros}){
  return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>🛡️ MI ADN ALTAMIRA</h3>
   <p style={{fontSize:12,color:'#fff'}}>Cinco valores, un escudo. Orientación mediante reconocimientos manuales existentes.</p>
-  {temporadas.length>0&&<label style={{fontSize:12,color:'#fff'}}>Temporada <select value={temporada} onChange={e=>setSeleccion(e.target.value)} style={{padding:7,color:'#fff',background:'#193c65'}}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
+  {temporadas.length>0&&<label style={{fontSize:12,color:'#fff'}}>Temporada <ClubSelect value={temporada} onChange={e=>setSeleccion(e.target.value)}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</ClubSelect></label>}
   {valores.map(([icono,nombre,id])=><div key={id} style={{display:'grid',gridTemplateColumns:'30px 1fr',gap:6,padding:'8px 0',borderBottom:'1px solid #547092'}}><span aria-hidden="true">{icono}</span><div><strong style={{color:'#f4d36a'}}>{nombre}</strong><small style={{display:'block',color:'#fff'}}>{ids.has(id)?'✓ Reconocimiento relacionado registrado':'Sin reconocimiento relacionado registrado'} · {CATALOGO_PREMIOS.find(m=>m.id===id)?.nombre}</small></div></div>)}
   <p style={{fontSize:12,color:'#fff'}}>{n}/5 valores con reconocimiento relacionado.</p>
   {validos.some(p=>p.temporada===temporada&&p.medallaId==='adn-altamira')?<strong style={{display:'block',color:'#f4d36a'}}>✓ ADN Altamira concedido</strong>:<small style={{display:'block',color:'#dbeafe'}}>{n===5?'Requisitos registrados · pendiente de valoración de Directiva':'Distinción todavía no concedida'}</small>}
@@ -377,7 +378,7 @@ function PodioJornada({registros,abrirPremio}){
  return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>🏅 PODIO DE LA JORNADA</h3>
   <p style={{fontSize:12,color:'#fff'}}>Tres formas de brillar, sin primero, segundo ni tercero. Distinciones vinculadas al acta oficial.</p>
-  {dias.length>0&&<label style={{fontSize:12,color:'#fff'}}>Encuentro <select value={elegido} onChange={e=>setDia(e.target.value)} style={{maxWidth:'100%',padding:7,color:'#fff',background:'#193c65'}}>{dias.map(d=><option key={d} value={d}>{d}</option>)}</select></label>}
+  {dias.length>0&&<label style={{fontSize:12,color:'#fff'}}>Encuentro <ClubSelect value={elegido} onChange={e=>setDia(e.target.value)}>{dias.map(d=><option key={d} value={d}>{d}</option>)}</ClubSelect></label>}
   <div style={{display:'grid',gap:8,marginTop:10}}>{grupos.map(([icono,titulo,ids])=><article key={titulo} style={{padding:10,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{icono} {titulo}</strong>
    {datos.some(d=>d.dia===elegido&&ids.includes(d.p.medallaId))?datos.filter(d=>d.dia===elegido&&ids.includes(d.p.medallaId)).map(({p})=><button key={p.id} type="button" onClick={()=>abrirPremio(p)} style={{display:'block',width:'100%',textAlign:'left',whiteSpace:'normal',marginTop:6,padding:8,border:'1px solid #547092',borderRadius:8,background:'#102b4e',color:'#fff'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'} · {nombrePremio(p).nombre}</button>):<p style={{fontSize:12,color:'#fff'}}>Sin reconocimiento registrado en esta fecha.</p>}
   </article>)}</div>
@@ -464,7 +465,7 @@ function GalaAnualAltamira({registros,temporadaActual,abrirPremio}){
  return <section id="premios-gala" data-hall-destino tabIndex={-1} className="premios-no-print" style={{padding:14,border:'2px solid #caaa35',borderRadius:15,background:'radial-gradient(ellipse at 50% 0%,#345d87,#102b4e 65%,#08172c)',color:'#fff'}}>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 6px'}}>🏆 GALA ANUAL ALTAMIRA</h3>
   <p style={{textAlign:'center',fontSize:13,color:'#fff'}}>Una noche para celebrar el esfuerzo de toda nuestra familia.</p>
-  {temporadas.length>0&&<label style={{display:'block',textAlign:'center',fontSize:12,color:'#fff'}}>Temporada <select value={temporada} onChange={e=>setElegida(e.target.value)} style={{marginLeft:8,padding:8,color:'#fff',background:'#193c65'}}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
+  {temporadas.length>0&&<label style={{display:'block',textAlign:'center',fontSize:12,color:'#fff'}}>Temporada <ClubSelect value={temporada} onChange={e=>setElegida(e.target.value)}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</ClubSelect></label>}
   <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,margin:'12px 0'}}>{[[lista.length,'Reconocimientos activos'],[categorias.length,'Categorías representadas']].map(([n,t])=><div key={t} style={{padding:10,border:'1px solid #547092',borderRadius:9,background:'#193c65',textAlign:'center'}}><strong style={{display:'block',fontSize:24,color:'#f4d36a'}}>{n}</strong><small style={{color:'#fff'}}>{t}</small></div>)}</div>
   <section aria-label="Balón de Oro Altamira" style={{padding:14,margin:'12px 0',border:'2px solid #d4af37',borderRadius:13,background:'radial-gradient(ellipse at 50% 0%,#385b83,#102b4e 75%)',textAlign:'center'}}>
    <span aria-hidden="true" style={{display:'block',fontSize:48}}>🏆</span>

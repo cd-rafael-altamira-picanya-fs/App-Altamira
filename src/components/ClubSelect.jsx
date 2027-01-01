@@ -127,14 +127,14 @@ export default function ClubSelect({ children, value: valorControlado, defaultVa
   return (
     <div ref={contenedorRef} className={`club-select ${className}`} style={style}>
       <button ref={botonRef} id={props.id} type="button" className="club-select-trigger" role="combobox"
-        disabled={disabled} aria-haspopup="listbox" aria-expanded={abierto && puedeAbrir}
+        disabled={!puedeAbrir} aria-haspopup="listbox" aria-expanded={abierto && puedeAbrir}
         aria-label={props['aria-labelledby'] ? undefined : nombre} aria-labelledby={props['aria-labelledby']}
         aria-describedby={[props['aria-describedby'], valorId].filter(Boolean).join(' ')}
         aria-required={required || undefined} aria-invalid={invalido || props['aria-invalid'] || undefined}
-        aria-controls={abierto && puedeAbrir ? menuId : undefined} aria-activedescendant={abierto && activo >= 0 ? menuId + '-' + activo : undefined}
+        aria-controls={abierto && puedeAbrir ? menuId : undefined} aria-activedescendant={abierto && puedeAbrir && activo >= 0 ? menuId + '-' + activo : undefined}
         onClick={() => abierto ? cerrar() : abrir()} onKeyDown={teclado}
         onBlur={event => { if (!menuRef.current?.contains(event.relatedTarget)) cerrar(); }}>
-        <span id={valorId} className={seleccionada ? '' : 'club-select-placeholder'}>{seleccionada ? mostrar(seleccionada.label) : placeholder}</span>
+        <span id={valorId} className={seleccionada ? '' : 'club-select-placeholder'}>{!habilitados.length ? 'Sin opciones disponibles' : seleccionada ? mostrar(seleccionada.label) : placeholder}</span>
         <span className="club-select-chevron" aria-hidden="true">{abierto ? '⌃' : '⌄'}</span>
       </button>
       <select {...props} id={undefined} ref={nativeRef} className="club-select-native" value={value}

@@ -1,3 +1,4 @@
+import ClubSelect from './components/ClubSelect.jsx';
 import React,{useMemo,useState} from 'react';
 import RetosTecnicos from './RetosTecnicos.jsx';
 import RecordsAltamira from './RecordsAltamira.jsx';
@@ -117,7 +118,7 @@ function ArengaVestuario({equipo,puedePreparar}){
  return <details style={{margin:'10px 0',padding:10,border:'1px solid #caaa35',borderRadius:10,textAlign:'left'}}>
   <summary style={{cursor:'pointer',color:'#f4d36a',fontWeight:800}}>📣 Preparar arenga del vestuario</summary>
   <small>{equipo.nombre} · Jornada {equipo.proximo.jornada}</small>
-  <label style={{display:'block',margin:'8px 0'}}>Modelo <select value={seleccion} onChange={e=>{setSeleccion(Number(e.target.value));setBorrador(null);}} style={{width:'100%',padding:8,background:'#193c65',color:'#fff'}}>{['Confianza','Unión','Coraje'].map((t,i)=><option key={i} value={i}>{t}</option>)}</select></label>
+  <label style={{display:'block',margin:'8px 0'}}>Modelo <ClubSelect value={seleccion} onChange={e=>{setSeleccion(Number(e.target.value));setBorrador(null);}}>{['Confianza','Unión','Coraje'].map((t,i)=><option key={i} value={i}>{t}</option>)}</ClubSelect></label>
   <label style={{display:'block'}}>Mensaje de preparación<textarea rows={4} maxLength={400} value={borrador??plantillas[seleccion]} onChange={e=>setBorrador(e.target.value)} style={{width:'100%',boxSizing:'border-box',padding:8,background:'#193c65',color:'#fff',border:'1px solid #8199b7',borderRadius:8}}/></label>
   <small>Solo borrador local para leer en persona al equipo. No se guarda, publica ni envía ningún mensaje; no introducir datos personales. Desaparece al salir o cambiar de encuentro.</small>
  </details>;
