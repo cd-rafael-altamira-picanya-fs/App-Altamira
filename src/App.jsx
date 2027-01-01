@@ -6158,10 +6158,10 @@ function TablaClasificacionFFCV({ filas = [], busqueda='' }) {
   );
 }
 
-function AvatarCircular({ src, alt, letra, tamano = 48, colorBorde = '#ec4899' }) {
+function AvatarCircular({ src, alt, letra, tamano = 48, colorBorde = '#ec4899', as: Contenedor = 'div' }) {
   const [fotoFallida, setFotoFallida] = useState(null);
   return (
-    <div
+    <Contenedor
       className="avatar-circular-box"
       style={{
         width: `${tamano}px`,
@@ -6200,7 +6200,7 @@ function AvatarCircular({ src, alt, letra, tamano = 48, colorBorde = '#ec4899' }
       ) : (
         <span>{letra || 'U'}</span>
       )}
-    </div>
+    </Contenedor>
   );
 }
 
@@ -14495,6 +14495,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </section>
             )}
 
+            <style>{`
+              .ranking-abrir-ficha::-webkit-details-marker{display:none}
+              .ficha-deportiva-premium > summary.ranking-abrir-ficha{display:block;list-style:none;padding:0;margin:0;cursor:pointer;border-radius:6px}
+              .ranking-abrir-ficha .ranking-fila-main::after{content:"";box-sizing:border-box;flex:0 0 10px;height:10px;margin:0 3px;border:solid #f4d36a;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+              .ficha-deportiva-premium[open] > .ranking-abrir-ficha .ranking-fila-main::after{transform:translateY(2px) rotate(225deg)}
+            `}</style>
             {ligaSubtab === 'top3' && (
               <section style={{ display: 'grid', gap: 12 }}>
                 {ligaFormativa&&<p className="info-card-sub">Los marcadores administrativos de FFCV no acreditan goles individuales. Los resultados internos de equipo tampoco atribuyen goles a jugadores.</p>}
@@ -14579,7 +14585,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   .ranking-gol-equipo{overflow:hidden;padding:0!important;background:linear-gradient(145deg,#173b60,#0a1b30)!important;border:1px solid #aa925b!important;border-radius:17px!important;color:#fff}
                   .ranking-gol-equipo.ranking-altamira{border:2px solid #e4c36e!important}
                   .ranking-gol-equipo > summary{display:flex;align-items:center;gap:10px;padding:15px;cursor:pointer;list-style:none;color:#fff!important}
-                  .ranking-gol-equipo > summary::-webkit-details-marker,.ranking-gol-equipo .ranking-abrir-ficha::-webkit-details-marker{display:none}
+                  .ranking-gol-equipo > summary::-webkit-details-marker{display:none}
                   .ranking-gol-equipo > summary::after{content:'⌄';font-size:21px;color:#e4c36e;flex-shrink:0}
                   .ranking-gol-equipo[open] > summary::after{transform:rotate(180deg)}
                   .ranking-gol-equipo .ranking-nombre-equipo{font-size:15px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;color:#fff!important}
@@ -14589,9 +14595,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   .ranking-gol-equipo .ranking-fila{min-width:0;background:#ffffff0b;border:1px solid #ffffff13;border-radius:12px;padding:10px}
                   .ranking-gol-equipo .ranking-fila-lider{background:linear-gradient(120deg,#bb9b4b22,#ffffff08);border:1px solid #e4c36e80;padding:13px 10px}
                   .ranking-gol-equipo .ranking-fila-main{display:flex;align-items:center;gap:clamp(5px,1.8vw,9px);min-height:44px}
-                  .ranking-gol-equipo .ficha-deportiva-premium > summary.ranking-abrir-ficha{display:block;list-style:none;padding:0;margin:0;cursor:pointer;border-radius:6px}
-                  .ranking-gol-equipo .ranking-abrir-ficha .ranking-fila-main::after{content:"";box-sizing:border-box;flex:0 0 10px;height:10px;margin:0 3px;border:solid #f4d36a;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-                  .ranking-gol-equipo .ficha-deportiva-premium[open] > .ranking-abrir-ficha .ranking-fila-main::after{transform:translateY(2px) rotate(225deg)}
                   .ranking-gol-equipo .ranking-pos{display:grid;place-items:center;flex:0 0 29px;height:29px;border:1px solid currentColor;border-radius:50%;font-weight:900;font-size:13px;background:#0a1b30}
                   .ranking-gol-equipo .ranking-nombre-jugador{min-width:0;flex:1;font-size:14px;line-height:1.35;color:#fff!important;font-weight:700;overflow-wrap:anywhere}
                   .ranking-gol-equipo .ranking-cifra{display:grid;text-align:center;flex:0 0 49px;font-weight:900;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -14644,6 +14647,18 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {ligaSubtab === 'goles' && (
               <div>
+                <style>{`
+                  .pichichi-tarjeta{display:block;min-width:0;max-width:100%}
+                  .pichichi-tarjeta .ranking-fila-main{display:flex;align-items:center;gap:clamp(6px,2vw,10px);min-height:44px}
+                  .pichichi-retrato{display:grid;justify-items:center;gap:3px;flex:none;font-size:12px;line-height:1.15;font-weight:700}
+                  .pichichi-identidad{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;flex:1;min-width:0;text-align:left;line-height:1.3;overflow-wrap:break-word}
+                  #root .pichichi-tarjeta .pichichi-nombre{color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-size:15px;font-weight:800;overflow-wrap:anywhere;word-break:normal}
+                  .pichichi-categoria{font-size:12px;font-weight:600}
+                  .pichichi-cifra{display:grid;flex:none;text-align:center;gap:3px;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1.1}
+                  #root .pichichi-tarjeta .pichichi-cifra strong{color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+                  .pichichi-datos{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px 12px;border-top:1px solid #caaa3559;margin-top:9px;padding-top:8px;font-size:12px;line-height:1.4;text-align:left}
+                  .pichichi-datos > span{flex:0 0 auto;max-width:100%;overflow-wrap:normal;word-break:normal;white-space:normal}
+                `}</style>
                 <p className="info-card-sub" style={{margin:'0 0 12px'}}>{categoriaActiva} · Goles contrastados · {vueltaLiga==='todas'?'Todas las jornadas':vueltaLiga==='primera'?'Primera vuelta':'Segunda vuelta'}.</p>
                 {goleadoresOrdenados.length>0&&<details className="card" style={{padding:12,border:'1px solid #aa925b',background:'#102a4b',marginBottom:10}}>
                   <summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer'}}>Evolución del Pichichi por jornadas</summary>
@@ -14659,42 +14674,39 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <button type="button" className="btn-rsvp" onClick={()=>setLigaSubtab('top3')}>Ver actas en Top 5 por equipo</button>
                     <small>Si faltan actas, pulsa «Actualizar actas» en Top 5 y vuelve a Pichichi.</small>
                   </div>
-                ) : pichichiLigaVisible.length===0?<p role="status">Ningún jugador coincide con la búsqueda.</p>:pichichiLigaVisible.map((j, idx) => (
-                  <div key={j.id} className="card liga-goleador-card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
-                    <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
-                    <div className="player-info">
-                      <div className="player-avatar-col">
-                        <AvatarCircular src={j.foto || fotoGolPrivada(fotosGolesLiga?.fotos,j.nombre,j.dorsal)} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
-                        {j.dorsal && j.dorsal !== '0' && (
-                          <span className="player-dorsal-label">#{j.dorsal}</span>
-                        )}
-                      </div>
-                      <div>
-                        <div className="player-name">
-                          {goleadoresOrdenados.findIndex(p=>p.goles===j.goles)+1}º · {j.nombre}
-                        </div>
-                        <div className="player-sub">
-                          <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
-                            <TextoConSignoGenero
-                            texto={j.categoria}
-                            colorTexto={String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff'}
-                            colorMasculino="#8fd3ff"
-                            colorFemenino="#f3a6c8"
-                          />
-                          </span>
-                          {` · ${posicionFichaDeportiva(j)}`}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="goal-controls">
-                      <span className="tag result"><Award size={12} className="goal-award-icon" /> {j.goles}</span>
-                      <span className="player-sub" style={{ textAlign: 'right' }}>{j.partidos} {j.partidos === 1 ? 'partido con gol' : 'partidos con gol'}</span>
-                      {j.rachaLiga?.maxima>0&&<span className="player-sub" style={{color:'#f4d36a',textAlign:'right'}}>🔥 Mejor racha: {j.rachaLiga.maxima} {j.rachaLiga.maxima===1?'jornada':'jornadas'} consecutivas con gol</span>}
-                    </div>
-                    </div>
-                    {renderFichaCompartida(fichaGoleadorLiga({...j,categoria:j.categoria||categoriaActiva}))}
-                  </div>
-                ))}
+                ) : pichichiLigaVisible.length===0?<p role="status">Ningún jugador coincide con la búsqueda.</p>:pichichiLigaVisible.map(j => {
+                  const puesto = goleadoresOrdenados.findIndex(p => p.goles === j.goles) + 1;
+                  const categoria = String(j.categoria || categoriaActiva || '');
+                  const colorCategoria = categoria.includes('♀') ? '#f3a6c8' : categoria.includes('♂') ? '#8fd3ff' : '#ffffff';
+                  const posicion = posicionFichaDeportiva(j);
+                  const racha = j.rachaLiga?.maxima;
+                  const fila = <>
+                    <span className="ranking-fila-main">
+                      <span className="pichichi-retrato">
+                        <AvatarCircular as="span" src={j.foto || fotoGolPrivada(fotosGolesLiga?.fotos,j.nombre,j.dorsal)} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={42} colorBorde={colorCategoria}/>
+                        {!!j.dorsal && j.dorsal !== '0' && <span>#{j.dorsal}</span>}
+                      </span>
+                      <span className="pichichi-identidad">
+                        <span className="pichichi-nombre">{puesto}º · {j.nombre}</span>
+                        <span className="pichichi-categoria">
+                          <TextoConSignoGenero texto={categoria} colorTexto={colorCategoria} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8"/>
+                          {posicion && posicion !== 'Pendiente de confirmar' && ` · ${posicion}`}
+                        </span>
+                      </span>
+                      <span className="pichichi-cifra"><strong>{j.goles}</strong>{j.goles === 1 ? 'GOL' : 'GOLES'}</span>
+                    </span>
+                    <span className="pichichi-datos">
+                      <span>{j.partidos} {j.partidos === 1 ? 'partido con gol' : 'partidos con gol'}</span>
+                      {racha > 0 && <span><span aria-hidden="true">🔥 </span>Mejor racha: {racha} {racha === 1 ? 'jornada' : 'jornadas'}</span>}
+                    </span>
+                  </>;
+                  return <div key={j.id} className="card liga-goleador-card ficha-tarjeta-vertical pichichi-tarjeta">
+                    {sesionIniciada
+                      ? renderFichaCompartida(fichaGoleadorLiga({...j,categoria}), null,
+                          <summary className="ranking-abrir-ficha" aria-label={`Ficha deportiva de ${j.nombre}, puesto ${puesto}, ${j.goles} ${j.goles === 1 ? 'gol' : 'goles'}`}>{fila}</summary>)
+                      : fila}
+                  </div>;
+                })}
               </div>
             )}
           </div>
