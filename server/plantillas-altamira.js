@@ -2,7 +2,7 @@ import { categoriaConvocatoria } from './convocatorias.js';
 import { COLECCION_FOTOS,loteFotos,registrosFotosValenta } from './fotos-valenta.js';
 import { normalizarDorsalActaFfcv,normalizarPosicionActaFfcv,funcionesJugadorActaFfcv } from '../src/actas-ffcv.js';
 import { tokensIdentidad } from '../src/identidad-jugador.js';
-import { posicionesCapturasFfcv } from '../src/posiciones-plantilla.js';
+import { posicionesCapturasFfcv,aliasConfirmadoPlantilla } from '../src/posiciones-plantilla.js';
 import { createHash } from 'node:crypto';
 import { fechaIsoValida } from '../src/fecha-altamira.js';
 
@@ -30,7 +30,9 @@ export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],cat
  const incluir=(grupo,nombre,dorsal,posicion,fuente,revision=false)=>{
   if(!CATS[grupo]||(limite&&grupo!==limite))return;
   nombre=String(nombre||'').trim().slice(0,150);
-  const n=nom(nombre),d=dorsalCanonico(dorsal),p=posicionCanonica(posicion);
+  const d=dorsalCanonico(dorsal),p=posicionCanonica(posicion);
+  nombre=aliasConfirmadoPlantilla(grupo,d,nombre)||nombre;
+  const n=nom(nombre);
   if(!n||!d)return;
   // No se equiparan nombres parciales a identidades completas ni dorsales a personas.
   const key=grupo+'|'+n;
@@ -64,7 +66,7 @@ export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],cat
   for(const r of filas(registros)){
    if(r.activa!==true||r.pendienteIdentidad===true||r.nombreParcial===true)continue;
    const d=dorsalCanonico(r.dorsal);
-   const nombres=new Set([r.nombre,r.nombreFederativo,...(Array.isArray(r.alias)?r.alias:[])].map(nom).filter(n=>n&&n.split(' ').length>=2));
+   const nombres=new Set([r.nombre,r.nombreFederativo,...(Array.isArray(r.alias)?r.alias:[])].map(v=>nom(aliasConfirmadoPlantilla(grupo,d,v)||v)).filter(n=>n&&n.split(' ').length>=2));
    if(!d||!nombres.size)continue;
    const candidatos=[...porNombre.values()].filter(o=>o.grupo===grupo&&o.dorsales.size===1&&o.dorsales.has(d)&&nombres.has(o.n));
    if(!candidatos.length)continue;
@@ -81,18 +83,31 @@ export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],cat
    }
   }
  }
- // Alias confirmado por el club para la temporada 2026/27.
- // El Rubén del dorsal 7 es otra persona y no participa en esta unión.
- const ruben=nom('Rubén Layunta Ortega');
- const fichaRuben=porNombre.get('alevin|'+ruben);
- if(fichaRuben&&fichaRuben.dorsales.size===1&&fichaRuben.dorsales.has('4')){
-  fichaRuben.nombre='Rubén Layunta Ortega';
- }
  const lista=[...porNombre.values()];
- const coincide=(r,j)=>catKey(j.categoria)===r.grupo&&(nom(j.nombre)===r.n||(r.dorsales.size===1&&r.dorsales.has(dorsalCanonico(j.dorsal))&&r.aliasConfirmados?.has(nom(j.nombre))));
+ const coincide=(r,j)=>catKey(j.categoria)===r.grupo&&(nom(aliasConfirmadoPlantilla(r.grupo,j.dorsal,j.nombre)||j.nombre)===r.n||(r.dorsales.size===1&&r.dorsales.has(dorsalCanonico(j.dorsal))&&r.aliasConfirmados?.has(nom(j.nombre))));
  const conflictoDorsal=r=>r.dorsales.size!==1||lista.some(o=>o!==r&&o.grupo===r.grupo&&[...r.dorsales].some(d=>o.dorsales.has(d)))||existentes.some(j=>catKey(j.categoria)===r.grupo&&r.dorsales.has(dorsalCanonico(j.dorsal))&&!coincide(r,j));
+ // Puede quedar una fila antigua sin dorsal junto a la ficha con posición.
+ // Conservar los dos registros para gestión. Solo la lista deportiva y su
+ // contador usan la referencia confirmada, sin copiar datos de otra cuenta.
+ const presentacion=new Map();
+ for(const r of lista){
+  const [numero]=r.dorsales;
+  const nombre=aliasConfirmadoPlantilla(r.grupo,numero,r.nombre);
+  if(!nombre||conflictoDorsal(r)||r.posicionEnRevision||r.posiciones.size!==1)continue;
+  const [posicion]=r.posiciones;
+  const candidatas=existentes.filter(j=>coincide(r,j));
+  if(candidatas.length<1||candidatas.length>2||candidatas.some(j=>
+    j.identidadPendiente||j.posicionEnRevision||j.dorsal&&dorsalCanonico(j.dorsal)!==numero||
+    posicionCanonica(j.posicion)&&posicionCanonica(j.posicion)!==posicion))continue;
+  const conDatos=candidatas.filter(j=>j.dorsal||posicionCanonica(j.posicion)||j.authUid||j.correo||j.telefono||j.goles);
+  if(candidatas.length===2&&conDatos.length!==1)continue;
+  const principal=conDatos[0]||candidatas[0];
+  if(!principal.dorsal)presentacion.set(principal,{datosListado:{nombre,dorsal:numero,posicion}});
+  for(const j of candidatas)if(j!==principal)presentacion.set(j,{repetidaEnListado:true});
+ }
  const registradas=incluirFichas?fichas.map(j=>{
   if(!esJugador(j))return j;
+  if(presentacion.has(j))return {...j,...presentacion.get(j)};
   const grupo=catKey(j.categoria),d=dorsalCanonico(j.dorsal);
   if(!grupo||(limite&&grupo!==limite)||d==='')return j;
   const candidatos=lista.filter(r=>coincide(r,j));
@@ -142,7 +157,7 @@ export async function leerCatalogoPlantillas(db,fichas,categoria=null,env=proces
  const plantilla=consolidarPlantillasAltamira({fichas,lotes,partidos:archivo.partidos,categoria,incluirFichas});
  if(!conCobertura)return plantilla;
  const categorias=grupos.map(g=>{
-  const filas=plantilla.filter(j=>esJugador(j)&&catKey(j.categoria)===g);
+  const filas=plantilla.filter(j=>esJugador(j)&&catKey(j.categoria)===g&&!j.repetidaEnListado).map(j=>j.datosListado||j);
   const completas=filas.filter(j=>dorsalCanonico(j.dorsal)!==''&&posicionCanonica(j.posicion)&&!j.identidadPendiente&&!j.posicionEnRevision&&tokensIdentidad(j.nombre).length>=2&&!tokensIdentidad(j.nombre).some(t=>t.length===1));
   return {categoria:CATS[g],fichas:filas.length,catalogo:filas.filter(j=>j.soloCatalogo).length,datosCompletos:completas.length,pendientes:filas.length-completas.length,lote:estadoLotes[g],actas:archivo.estado};
  });

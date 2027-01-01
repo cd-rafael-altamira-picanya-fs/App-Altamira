@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { ordenarPlantillaIntegral } from '../src/plantilla-integral.js';
+import { fotosCatalogoPlantilla, prepararLoteValenta } from '../server/fotos-valenta.js';
 import assert from 'node:assert/strict';
 import { consolidarPlantillasAltamira, leerCatalogoPlantillas } from '../server/plantillas-altamira.js';
 const oficial={fuenteActa:'Acta oficial FFCV',fecha:'2026-12-01',categoria:'Promoción Valenta ♀',local:'CD Rafael Altamira',visitante:'Otro club',actaLocal:{plantillaFederativa:[{nombre:'Persona Prueba Completa',dorsal:99,posicion:'Cierre',dni:'no'}]},actaVisitante:{plantillaFederativa:[{nombre:'Rival Prueba',dorsal:98}]}};
@@ -98,4 +100,37 @@ test('no confirma posiciones contradictorias ni las transfiere a una ficha exist
  const [x]=consolidarPlantillasAltamira({partidos:[partido],fichas:[ficha],categoria:oficial.categoria,incluirFichas:true});
  assert.equal(x.posicion,'');assert.equal(x.posicionEnRevision,true);
  assert.equal(ficha.posicionEnRevision,undefined);
+});
+
+test('Alevín conserva fotos, dorsales y posiciones independientes de los dos Rubén',async()=>{
+ const categoria='Alevín ♂';
+ const foto=d=>{const b=Buffer.alloc(32);b.write('RIFF');b.writeUInt32LE(24,4);b.write('WEBP',8);b[20]=d;return 'data:image/webp;base64,'+b.toString('base64')};
+ for(const nombre of ['RUBEN LAYUNTA ORTEGA','Ruben La Yunta Ortega','LAYUNTA ORTEGA, RUBÉN','RUBEN LAY\u200bUNTA ORTEGA']){
+  const lote=prepararLoteValenta([{nombre,dorsal:'04',foto:foto(4)},{nombre:'Rubén',dorsal:7,pendienteIdentidad:true,foto:foto(7)}],'alevin');
+  const db={collection:()=>({where:()=>({limit:()=>({get:async()=>({docs:[],size:0})})}),doc:()=>({get:async()=>({exists:true,data:()=>({registros:lote})})})})};
+  const {plantilla,cobertura}=await leerCatalogoPlantillas(db,[],categoria,{}, {incluirFichas:true,conCobertura:true});
+  const c=cobertura.categorias[0];
+  assert.deepEqual([c.fichas,c.datosCompletos,c.pendientes],[16,11,5]);
+  const filas=ordenarPlantillaIntegral(plantilla).filter(j=>/rub/i.test(j.nombre));
+  assert.deepEqual(filas.map(j=>[j.nombre,j.dorsal,j.posicion]),[['Rubén Layunta Ortega','4','Cierre'],['RUBEN','7','Pivot']]);
+  const fotos=fotosCatalogoPlantilla(lote,[],'alevin');
+  assert.equal(fotos.find(f=>f.id==='ruben layunta ortega|4').foto,foto(4));
+  assert.equal(fotos.find(f=>f.id==='ruben|7').foto,foto(7));
+  assert.equal(fotos.some(f=>f.id==='ruben|4'),false);
+ }
+});
+test('la fila antigua sin dorsal se excluye solo del listado y conserva su identificador',()=>{
+ const categoria='Alevín ♂';
+ const fichas=[Object.freeze({id:'cierre',nombre:'Rubén Layunta Ortega',categoria,dorsal:'',posicion:'Cierre'}),
+               Object.freeze({id:'antigua',nombre:'RUBEN LAYUNTA ORTEGA',categoria,dorsal:'',posicion:''})];
+ const resultado=consolidarPlantillasAltamira({fichas,categoria,incluirFichas:true});
+ assert.deepEqual(resultado.filter(j=>!j.soloCatalogo).map(j=>[j.id,j.dorsal]),[['cierre',''],['antigua','']]);
+ const lista=ordenarPlantillaIntegral(resultado);
+ assert.equal(lista.length,16);
+ assert.equal(lista.find(j=>j.dorsal==='4').id,'cierre');
+ assert.equal(lista.find(j=>j.dorsal==='7').nombre,'RUBEN');
+ const otra=consolidarPlantillasAltamira({fichas:[fichas[0],{...fichas[1],posicion:'Ala'}],categoria,incluirFichas:true});
+ assert.equal(ordenarPlantillaIntegral(otra).length,17);
+ const conflicto=consolidarPlantillasAltamira({categoria,lotes:{alevin:[{activa:true,dorsal:4,nombre:'Rubén Otro Apellido'}]}});
+ assert.equal(conflicto.filter(j=>!j.dorsal&&j.identidadPendiente).length,2);
 });

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { fichasDeReconocimiento } from './ficha-reconocimientos.js';
 import { golesParaEstadisticas, ordinalGol } from './estadisticas-ffcv.js';
 function SelloDiploma() {
   const [src, setSrc] = useState('');
@@ -166,7 +167,7 @@ const nombrePremio = premio => CATALOGO_PREMIOS.find(item => item.id === premio?
 // sin comparar jugadores ni convertir goles o asistencias en puntos.
 function PrestigioPersonal({jugador,temporadaActual}){
   const dimensiones=[['💪','Esfuerzo'],['🤝','Valores'],['⭐','Compromiso']];
-  const acreditadas=new Set(jugador.premios.filter(p=>!p.archivado&&p.temporada===temporadaActual&&String(p.playerKey||p.jugadorId||'')===jugador.key&&p.categoria===jugador.categoria).map(p=>CATALOGO_PREMIOS.find(m=>m.id===p.medallaId)?.familia));
+  const acreditadas=new Set(jugador.premios.filter(p=>!p.archivado&&p.temporada===temporadaActual&&String(p.claveFicha||p.playerKey||p.jugadorId||'')===jugador.key&&p.categoria===jugador.categoria).map(p=>CATALOGO_PREMIOS.find(m=>m.id===p.medallaId)?.familia));
   const n=dimensiones.filter(([,familia])=>acreditadas.has(familia)).length;
   const niveles=['Camino Altamira','Primera huella','Espíritu de equipo','ADN Altamira'];
   return <details className="premios-no-print" style={{marginTop:8,padding:10,border:'1px solid #caaa35',borderRadius:10,background:'#102b4e',color:'#fff'}}>
@@ -641,24 +642,13 @@ export default function PremiosPanelComplementario({
       String(categoria || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     return coincideTemporada && coincideCategoria;
   }), [premiosTodos, temporada, temporadaActual, categoria]);
-  const activos = premiosFiltrados.filter(p => !p.archivado);
   const retirados = premiosFiltrados.filter(p => p.archivado);
   const jugadores = useMemo(() => {
-    const mapa = new Map();
-    activos.forEach(p => {
-      const key = String(p.playerKey || p.jugadorId || p.jugadorNombre || p.nombre || '');
-      if (!key) return;
-      const actual = mapa.get(key) || {
-        key, nombre: p.jugadorNombre || p.nombre || 'Jugador/a',
-        categoria: p.categoria || 'Sin categoría', premios: []
-      };
-      actual.premios.push(p);
-      mapa.set(key, actual);
-    });
-    return [...mapa.values()].map(j => ({
+    return fichasDeReconocimiento(premiosFiltrados).map(j => ({
       ...j, premios: [...j.premios].sort((a,b) => (fechaSegura(b.fecha)?.getTime() || 0) - (fechaSegura(a.fecha)?.getTime() || 0))
     })).sort((a,b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }, [activos]);
+  }, [premiosFiltrados]);
+  const activos = useMemo(() => jugadores.flatMap(j=>j.premios), [jugadores]);
   const familias = useMemo(() => {
     const conteo = new Map();
     activos.forEach(p => {
@@ -1268,7 +1258,7 @@ export default function PremiosPanelComplementario({
               <div style={{minWidth:0}}><strong className="premios-ficha-dorado" style={{fontSize:13}}>{j.nombre}</strong><div style={{fontSize:10,color:'#64748b'}}>{j.categoria} · {j.premios.length} {j.premios.length===1?'reconocimiento':'reconocimientos'}</div></div>
               <button type="button" className="btn-rsvp premios-no-print" onClick={() => setJugadorDiploma(j)} style={{flexShrink:0,fontSize:10}}>Ver diploma</button>
             </div>
-            {j.premios.some(p=>String(p.playerKey||p.jugadorId||'')===j.key&&p.temporada===temporadaActual&&p.categoria===j.categoria)&&<PrestigioPersonal jugador={j} temporadaActual={temporadaActual}/>}
+            {j.premios.some(p=>p.claveFicha===j.key&&p.temporada===temporadaActual&&p.categoria===j.categoria)&&<PrestigioPersonal jugador={j} temporadaActual={temporadaActual}/>}
             <div style={{display:'grid',gap:5,marginTop:8}}>
               {j.premios.map(p => { const info=nombrePremio(p); return <div key={p.id} style={{display:'flex',gap:7,alignItems:'center',fontSize:11}}><span style={{fontSize:17}}>{info.icono}</span><span className="premios-ficha-dorado" style={{minWidth:0,flex:1}}>{info.nombre}</span><span style={{color:'#64748b',fontSize:10}}>{p.temporada || '—'}</span></div>; })}
             </div>

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seleccionDiplomas,premiosParaDiploma,fechasDeportivas,hitosDeFicha,resumenActualizacionFicha} from '../src/ficha-reconocimientos.js';
+import {fichasDeReconocimiento,seleccionDiplomas,premiosParaDiploma,fechasDeportivas,hitosDeFicha,resumenActualizacionFicha} from '../src/ficha-reconocimientos.js';
 import {minutosGolAcreditado} from '../src/estadisticas-ffcv.js';
 import {sorpresaVerificada} from '../server/distinciones-altamira.js';
 import {extraerEvidenciaRecord} from '../server/records-altamira.js';
-import {hitosAutomaticosActas} from '../src/medallas-automaticas.js';
+import {clavesPremiosActa,hitosAutomaticosActas} from '../src/medallas-automaticas.js';
 import {albumReconocimientos} from '../src/album-reconocimientos.js';
-import {fichaCatalogoGoleador} from '../src/plantilla-integral.js';
+import {premiosCatalogoConfirmados,fichaCatalogoGoleador} from '../src/plantilla-integral.js';
 
 const categoria='Promoción Valenta ♀', temporada='2026/27';
 const jugadora=Object.freeze({id:'catalogo-5',nombre:'Sara Pérez Ejemplo',categoria,dorsal:'5',soloCatalogo:true});
@@ -221,4 +221,37 @@ test('los hitos acumulados sin acta no heredan la fecha del primer gol ni la de 
   const hitos=hitosDeFicha(registros,jugadora.id,catalogoHitos,temporada,'2026-10-31');
   assert.equal(hitos.length,5);
   assert.ok(hitos.every(h=>!h.fechaLogro && h.temporada===temporada && h.fecha==='2026-12-27'));
+});
+
+test('nombre completo y apellidos delante comparten ficha, álbum y dos premios en el diploma',()=>{
+  const j={...jugadora,nombre:'Ejemplo Prueba, Alba',categoria:'Alevín ♂',dorsal:18};
+  const dosOrdenes=['ALBA EJEMPLO PRUEBA','EJEMPLO PRUEBA, ÁLBA'].flatMap((jugadorNombre,i)=>{
+    const [playerKey]=clavesPremiosActa(jugadorNombre,j.categoria,18);
+    return premios.slice(0,2).map(p=>Object.freeze({...p,id:p.id+'-'+i,playerKey,jugadorNombre,categoria:j.categoria,dorsal:'018'}));
+  });
+  const a=clavesPremiosActa(j.nombre,j.categoria,18);
+  assert.equal(new Set(dosOrdenes.map(p=>p.playerKey)).size,2);
+  assert.ok(dosOrdenes.every(p=>a.includes(p.playerKey)));
+  assert.equal(clavesPremiosActa('A. Ejemplo Prueba',j.categoria,18).length,1);
+  const fichas=fichasDeReconocimiento(dosOrdenes);
+  assert.equal(fichas.length,1);
+  assert.deepEqual(fichas[0].premios.map(p=>p.medallaId),['primer-partido','debut']);
+  assert.ok(fichas[0].premios.every(p=>p.claveFicha===fichas[0].key));
+  assert.equal(premiosCatalogoConfirmados(dosOrdenes,j,[j]).length,2);
+  assert.equal(premiosParaDiploma(dosOrdenes,seleccionDiplomas(j),[j]).length,2);
+  assert.equal(premiosParaDiploma(dosOrdenes,seleccionDiplomas({...j,soloCatalogo:false,soloActa:true}),[]).length,2);
+  assert.ok(dosOrdenes.every(p=>!p.claveFicha));
+});
+test('separar cuentas, categorías, dorsales y nombres incompletos sin perder premios independientes',()=>{
+  const p=premios[0], otro={...p,id:'otro',playerKey:'segunda'};
+  for(const cambio of [{dorsal:'9'},{categoria:'Alevín ♂'},{jugadorNombre:'Sara'}, {jugadorNombre:'S. Pérez Ejemplo'}, {jugadorId:'otro'}]){
+    assert.equal(fichasDeReconocimiento([p,{...otro,...cambio}]).length,2);
+  }
+  assert.equal(fichasDeReconocimiento([{...p,jugadorId:'a'},{...otro,jugadorId:'b'}]).length,2);
+  const gol={...p,id:'g',medallaId:'sorpresa-relampago'};
+  const manual={...p,id:'m',medallaId:'esfuerzo',origen:'manual'};
+  const [unica]=fichasDeReconocimiento([p,otro,{...otro,id:'siguiente',temporada:'2027/28'},
+    gol,{...gol,id:'mismo'},{...gol,id:'otro-gol',periodo:'9'},manual,{...manual,id:'m2'},
+    {...manual,id:'m3',privado:true},{...manual,id:'m4',retirado:true},{...manual,id:'m5',archivado:true}]);
+  assert.deepEqual(unica.premios.map(p=>p.id),[p.id,'siguiente','g','otro-gol','m','m2']);
 });

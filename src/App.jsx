@@ -8089,10 +8089,8 @@ export default function App() {
       (!generoJugador || generoJugador === generoSeleccionado);
   });
   const jugadoresSinCategoria = plantilla.filter((jugador) => !esRolSinDorsal(jugador.rol) && !String(jugador.categoria || '').trim());
-  const plantillaCategoriaCompleta=[...jugadoresCategoriaActiva,...catalogoCategoriaActiva];
-  const jugadoresPlantillaVisibles=jugadoresCategoriaActiva.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
-  const catalogoPlantillaVisible=catalogoCategoriaActiva.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
-  const plantillaIntegralVisible=ordenarPlantillaIntegral([...jugadoresPlantillaVisibles,...catalogoPlantillaVisible]);
+  const plantillaCategoriaCompleta=ordenarPlantillaIntegral([...jugadoresCategoriaActiva,...catalogoCategoriaActiva]);
+  const plantillaIntegralVisible=plantillaCategoriaCompleta.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const jugadoresSinCategoriaVisibles=jugadoresSinCategoria.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const [avisosLocales, setAvisos] = useState(() => REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [lecturaAvisosPiloto, setLecturaAvisosPiloto] = useState({clave:'',estado:'',avisos:[],error:''});
@@ -15364,11 +15362,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <input id="plantilla-busqueda" type="search" value={busquedaPlantilla} onChange={e=>setBusquedaPlantilla(e.target.value)} placeholder="Nombre, dorsal o posición" style={{flex:1,minWidth:0,width:'100%',padding:10,borderRadius:8,border:'1px solid #aa925b',background:'#102a4b',color:'#fff'}}/>
                 {busquedaPlantilla&&<button type="button" className="btn-rsvp" onClick={()=>setBusquedaPlantilla('')} aria-label="Borrar búsqueda de jugadores">Limpiar</button>}
               </div>
-              <div className="info-card-sub" role="status">{LECTURA_PLANTILLA_SEGURA&&alcanceFichasClave&&lecturaFichasPiloto?.estado==="cargando"?"Consultando plantilla…":LECTURA_PLANTILLA_SEGURA&&lecturaFichasPiloto?.estado==="error"?"No se pudo consultar la plantilla.":`${jugadoresPlantillaVisibles.length+catalogoPlantillaVisible.length} de ${jugadoresCategoriaActiva.length+catalogoCategoriaActiva.length} fichas en esta categoría`}</div>
+              <div className="info-card-sub" role="status">{LECTURA_PLANTILLA_SEGURA&&alcanceFichasClave&&lecturaFichasPiloto?.estado==="cargando"?"Consultando plantilla…":LECTURA_PLANTILLA_SEGURA&&lecturaFichasPiloto?.estado==="error"?"No se pudo consultar la plantilla.":`${plantillaIntegralVisible.length} de ${plantillaCategoriaCompleta.length} fichas en esta categoría`}</div>
             </div>
 
             {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">No hay fotos privadas disponibles en esta categoría.</p> : null}
-            {jugadoresPlantillaVisibles.length === 0 && catalogoPlantillaVisible.length === 0 ? (
+            {plantillaIntegralVisible.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
                 <strong><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></strong>
                 <span>{busquedaPlantilla.trim()?'No hay jugadores que coincidan con la búsqueda.':'No hay fichas deportivas disponibles en esta categoría.'}</span>
@@ -15399,7 +15397,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               {c.lote==='no-disponible'&&<p className="info-card-sub">No se pudo consultar el lote de jugadores.</p>}
               <small>Los registros localizados no garantizan la cobertura total del equipo.</small>
             </section>)}
-            {catalogoPlantillaVisible.length>0&&!fichasSegurasActuales.cobertura&&<p className="info-card-sub">La cobertura depende de los registros disponibles; una convocatoria no equivale a una plantilla completa.</p>}
+            {plantillaIntegralVisible.some(j=>j.soloCatalogo)&&!fichasSegurasActuales.cobertura&&<p className="info-card-sub">La cobertura depende de los registros disponibles; una convocatoria no equivale a una plantilla completa.</p>}
             {lecturaFichasPiloto?.errorActualizacion&&<p role="status">No se pudo actualizar la plantilla. Se mantienen los últimos datos consultados.</p>}
 
             {jugadoresSinCategoriaVisibles.length > 0 && (

@@ -1,6 +1,7 @@
 import { categoriaConvocatoria, convocatoriaCompatible } from '../server/convocatorias.js';
 import { tokensIdentidad } from './identidad-jugador.js';
 import { golesParaEstadisticas } from './estadisticas-ffcv.js';
+import { premiosUnicosDeFicha } from './medallas-automaticas.js';
 
 const nombre=v=>tokensIdentidad(v).sort().join(' ');
 const dorsal=v=>{const s=String(v??'').trim().replace(/^#/,'');return /^\d{1,3}$/.test(s)?String(Number(s)):''};
@@ -10,7 +11,9 @@ const mismaCategoria=(a,b)=>Boolean(categoria(a)&&categoria(a)===categoria(b));
 
 export function ordenarPlantillaIntegral(lista){
  const orden=j=>dorsal(j.dorsal)===''?Infinity:Number(dorsal(j.dorsal));
- return [...lista].sort((a,b)=>orden(a)-orden(b)||String(a.nombre).localeCompare(String(b.nombre),'es')||String(a.id).localeCompare(String(b.id)));
+ return lista.filter(j=>!j.repetidaEnListado).map(j=>j.datosListado?
+   {...j,nombre:j.datosListado.nombre,dorsal:j.datosListado.dorsal,posicion:j.datosListado.posicion}:j)
+   .sort((a,b)=>orden(a)-orden(b)||String(a.nombre).localeCompare(String(b.nombre),'es')||String(a.id).localeCompare(String(b.id)));
 }
 function identidadInequivoca(j,lista){
  const n=nombre(j?.nombre), d=dorsal(j?.dorsal);
@@ -55,12 +58,12 @@ export function fichaCatalogoGoleador(origen,lista,partidos){
 export function premiosCatalogoConfirmados(registros,j,lista){
  if(!identidadInequivoca(j,lista))return [];
  const vistos=new Set(),ids=new Set(lista.filter(x=>x.id!==j.id).map(x=>String(x.id)));
- return registros.filter(m=>{
+ return premiosUnicosDeFicha(registros.filter(m=>{
   if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||m.calculadoLocal||m.premioPersistido===false||m.soloLectura&&m.premioPersistido!==true)return false;
   if(m.jugadorId&&ids.has(String(m.jugadorId)))return false;
   if(!mismoNombre(m.jugadorNombre||m.nombre,j.nombre)||!mismaCategoria(m.categoria,j.categoria)||dorsal(m.dorsal)!==dorsal(j.dorsal))return false;
   const clave=String(m.id||[m.medallaId,m.temporada,m.fechaPartido||m.fecha].join('|'));
   if(vistos.has(clave))return false;
   vistos.add(clave);return true;
- });
+ }));
 }

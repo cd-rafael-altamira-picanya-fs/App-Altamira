@@ -2,7 +2,7 @@ import {categoriaConvocatoria} from '../server/convocatorias.js';
 import {tokensIdentidad} from './identidad-jugador.js';
 import {premiosCatalogoConfirmados} from './plantilla-integral.js';
 import {fechaPremiosISO} from './premios-colectivos.js';
-import {esMedallaAutomatica} from './medallas-automaticas.js';
+import {clavesPremiosActa, esMedallaAutomatica, premiosUnicosDeFicha} from './medallas-automaticas.js';
 
 const nombre = valor => tokensIdentidad(valor).sort().join(' ');
 const dorsal = valor => String(valor ?? '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
@@ -27,7 +27,6 @@ export function seleccionDiplomas(j) {
 export function premiosParaDiploma(registros,seleccion,lista) {
   if(!seleccion || seleccion.pendiente || !categoria(seleccion.categoria))return [];
   const cat=categoria(seleccion.categoria), n=nombre(seleccion.nombre), d=dorsal(seleccion.dorsal);
-  const vistos=new Set();
   const visibles=registros.filter(m=>m?.id && m.medallaId && !m.archivado && !m.retirado && !m.privado &&
     m.visible!==false && !m.calculadoLocal && m.premioPersistido!==false &&
     (!m.soloLectura || m.premioPersistido===true) && categoria(m.categoria)===cat);
@@ -45,15 +44,33 @@ export function premiosParaDiploma(registros,seleccion,lista) {
       elegidos=premiosCatalogoConfirmados(visibles.filter(m=>!m.jugadorId||String(m.jugadorId)===String(j.id)),j,lista);
     }else{
       elegidos=visibles.filter(m=>!m.jugadorId && m.playerKey && nombre(m.jugadorNombre||m.nombre)===n && dorsal(m.dorsal)===d);
-      if(new Set(elegidos.map(m=>m.playerKey)).size>1)return [];
+      const claves=new Set(elegidos.map(m=>m.playerKey));
+      if(claves.size>1){
+        const validas=clavesPremiosActa(seleccion.nombre,seleccion.categoria,d);
+        if([...claves].some(k=>!validas.includes(k)))return [];
+      }
     }
   }
   // El panel agrupa por clave deportiva y filtra por la etiqueta literal de categoría.
-  return elegidos.filter(m=>{
-    if(vistos.has(m.id))return false;
-    vistos.add(m.id);
-    return true;
-  }).map(m=>({...m,categoria:seleccion.categoria}));
+  return premiosUnicosDeFicha(elegidos).map(m=>({...m,categoria:seleccion.categoria}));
+}
+
+// Agrupación de la vista, sin cambiar las referencias guardadas ni vincular cuentas.
+export function fichasDeReconocimiento(activos){
+  const fichas=new Map();
+  for(const p of activos){
+    if(!p || p.archivado || p.retirado || p.privado || p.visible===false)continue;
+    const texto=p.jugadorNombre||p.nombre||'', cat=categoria(p.categoria);
+    const d=dorsal(p.dorsal), n=nombre(texto), id=String(p.jugadorId||'');
+    const original=String(p.playerKey||id||texto);
+    if(!original)continue;
+    const completa=cat && /^[1-9]\d{0,2}$/.test(d) && n.includes(' ') && n.split(' ').every(t=>t.length>1);
+    const key=JSON.stringify([cat||p.categoria,...(id?['id',id]:completa?['deporte',n,d]:['clave',original,d])]);
+    if(!fichas.has(key))fichas.set(key,{key,nombre:texto||'Jugador/a',categoria:p.categoria||'Sin categoría',premios:[]});
+    const ficha=fichas.get(key);
+    ficha.premios.push(p.playerKey||id ? {...p,claveFicha:key} : p);
+  }
+  return [...fichas.values()].map(f=>({...f,premios:premiosUnicosDeFicha(f.premios)}));
 }
 
 const enTemporada=(f,t)=>f && f>=t.slice(0,4)+'-07-01' && f<=(Number(t.slice(0,4))+1)+'-06-30';

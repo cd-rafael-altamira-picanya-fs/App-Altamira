@@ -21,7 +21,7 @@ import {guardarFelicitacionCompanero} from '../server/cumpleanos-companeros.js';
 import { esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleanosAltamira.js';
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
-import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas,hitosAutomaticosAsistencia} from '../src/medallas-automaticas.js';
+import {clavesPremiosActa,premiosUnicosDeFicha,esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas,hitosAutomaticosAsistencia} from '../src/medallas-automaticas.js';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,separarNombresDorsal,dorsalExactoEnActa,partidoDesdeActaFirmada} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, destinoRegistroSeguro, serviciosRegistroSeguro, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
@@ -2053,14 +2053,27 @@ export default async function handler(req, res) {
       const nombre=String(req.body?.nombre||'').trim(), categoria=String(req.body?.categoria||'').trim(), dorsal=String(req.body?.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
       const cat=categoriaConvocatoria(categoria)==='copa valenta|f'?'valenta':Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(categoria));
       if(!cat||nombre.length>180||nombre.split(/\s+/).length<2||!/^\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
-      const normalizarIdentidad=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-      const playerKey='jugador:'+normalizarIdentidad(nombre)+':'+normalizarIdentidad(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
+      // Usar la misma consulta en la lectura y dentro de la transacción evita
+      // conceder dos veces el mismo hito si el acta invierte nombre y apellidos.
+      const claves=clavesPremiosActa(nombre,CATEGORIAS_RETOS[cat],dorsal);
+      const playerKey=claves[0];
+      // Dos actualizaciones simultáneas deben apuntar al mismo documento,
+      // aunque lleguen con distinto orden. Se conservan los ID ya guardados.
+      const claveNuevosHitos=[...claves].sort()[0];
+      const consultaIdentidad=db.collection('medallas_jugadores').where('playerKey','in',claves).limit(201);
+      const deIdentidad=snap=>snap.docs.filter(doc=>{
+        const m=doc.data();
+        if(m.playerKey===playerKey)return true;
+        return !m.jugadorId && categoriaConvocatoria(m.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat]) &&
+          String(Number(m.dorsal))===String(Number(dorsal)) &&
+          clavesPremiosActa(m.jugadorNombre||m.nombre,m.categoria,m.dorsal)[0]===m.playerKey;
+      });
       if(req.body?.soloPremiosGuardados===true){
         if(guardar)return res.status(400).json({error:'Consulta de premios exclusivamente de lectura.'});
-        const snap=await db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201).get();
+        const snap=await consultaIdentidad.get();
         if(snap.size>200)return res.status(409).json({error:'Demasiados reconocimientos para esta identidad deportiva.'});
-        const reconocimientos=snap.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.jugadorId&&typeof m.medallaId==='string'&&m.medallaId.trim()&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>Object.fromEntries(['id','medallaId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','rival','jornada'].filter(k=>typeof m[k]==='string'||(k==='dorsal'&&Number.isInteger(m[k]))).map(k=>[k,k==='dorsal'?String(m[k]):m[k]])));
-        return res.status(200).json({ok:true,reconocimientos,soloConsulta:true,soloPremiosGuardados:true});
+        const reconocimientos=deIdentidad(snap).map(d=>({...d.data(),id:d.id})).filter(m=>!m.jugadorId&&typeof m.medallaId==='string'&&m.medallaId.trim()&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>Object.fromEntries(['id','medallaId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','rival','jornada'].filter(k=>typeof m[k]==='string'||(k==='dorsal'&&Number.isInteger(m[k]))).map(k=>[k,k==='dorsal'?String(m[k]):m[k]])));
+        return res.status(200).json({ok:true,reconocimientos:premiosUnicosDeFicha(reconocimientos),soloConsulta:true,soloPremiosGuardados:true});
       }
       const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
       const temporada=temporadaReto(hoy);
@@ -2128,13 +2141,13 @@ export default async function handler(req, res) {
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
       for(const m of reconocimientos){
         m.playerKey=playerKey;
-        m.id='auto-ffcv-'+createHash('sha256').update(JSON.stringify([playerKey,esMedallaDeTrayectoria(m.medallaId)?'trayectoria':temporada,claveMedallaPeriodo(m)])).digest('hex').slice(0,32);
+        m.id='auto-ffcv-'+createHash('sha256').update(JSON.stringify([claveNuevosHitos,esMedallaDeTrayectoria(m.medallaId)?'trayectoria':temporada,claveMedallaPeriodo(m)])).digest('hex').slice(0,32);
       }
       // Recuperar reconocimientos existentes por identidad deportiva, sin consultar la galería.
-      const guardados=await db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201).get();
+      const guardados=await consultaIdentidad.get();
       if(guardados.size>200)return res.status(409).json({error:'Demasiados reconocimientos para esta identidad deportiva.'});
       const porHito=new Map();
-      for(const doc of [...guardados.docs].sort((a,b)=>a.id.localeCompare(b.id))){
+      for(const doc of deIdentidad(guardados).sort((a,b)=>a.id.localeCompare(b.id))){
         const p=doc.data();
         if(p.temporada!==temporada&&!esMedallaDeTrayectoria(p.medallaId))continue;
         if(typeof p.medallaId!=='string'||!p.medallaId.trim())continue;
@@ -2148,15 +2161,16 @@ export default async function handler(req, res) {
       if(guardar&&puedeAcreditar){
         if(process.env.VERCEL_ENV!=='preview')return res.status(403).json({error:'Concesión federativa habilitada únicamente en pruebas.'});
         nuevas=await db.runTransaction(async tx=>{
-          const actuales=await tx.get(db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201));
+          const actuales=await tx.get(consultaIdentidad);
           if(actuales.size>200)throw Error('Demasiados reconocimientos para esta identidad deportiva.');
-          const existentes=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId)).map(p=>claveMedallaPeriodo(p)));
+          const documentos=deIdentidad(actuales);
+          const existentes=new Set(documentos.map(doc=>doc.data()).filter(p=>p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId)).map(p=>claveMedallaPeriodo(p)));
           const candidatos=reconocimientos.filter(m=>!existentes.has(claveMedallaPeriodo(m)));
           const idsActuales=new Map();
-          for(const doc of [...actuales.docs].sort((a,b)=>a.id.localeCompare(b.id))){const p=doc.data();if((p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId))&&!idsActuales.has(claveMedallaPeriodo(p)))idsActuales.set(claveMedallaPeriodo(p),{id:doc.id,origen:p.origen||'manual'});}
+          for(const doc of [...documentos].sort((a,b)=>a.id.localeCompare(b.id))){const p=doc.data();if((p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId))&&!idsActuales.has(claveMedallaPeriodo(p)))idsActuales.set(claveMedallaPeriodo(p),{id:doc.id,origen:p.origen||'manual'});}
           const refs=candidatos.map(m=>db.collection('medallas_jugadores').doc(m.id));
           const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
-          const ocultos=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>(p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId))&&(p.archivado||p.retirado||p.privado||p.visible===false)).map(p=>claveMedallaPeriodo(p)));
+          const ocultos=new Set(documentos.map(doc=>doc.data()).filter(p=>(p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId))&&(p.archivado||p.retirado||p.privado||p.visible===false)).map(p=>claveMedallaPeriodo(p)));
           disponibles=reconocimientos.filter(m=>!ocultos.has(claveMedallaPeriodo(m))).map(m=>({...m,id:idsActuales.get(claveMedallaPeriodo(m))?.id||m.id,origen:idsActuales.get(claveMedallaPeriodo(m))?.origen||m.origen}));
           let total=0;
           candidatos.forEach((m,i)=>{
@@ -2168,12 +2182,12 @@ export default async function handler(req, res) {
           return total;
         });
       }
-      const visibles=guardados.docs.map(doc=>({...doc.data(),id:doc.id})).filter(m=>!m.jugadorId&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&
+      const visibles=deIdentidad(guardados).map(doc=>({...doc.data(),id:doc.id})).filter(m=>!m.jugadorId&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&
         (m.temporada!==temporada||!porHito.get(claveMedallaPeriodo(m))?.oculto)).map(m=>Object.fromEntries(['id','medallaId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','rival','jornada'].filter(k=>typeof m[k]==='string'||(k==='dorsal'&&Number.isInteger(m[k]))).map(k=>[k,m[k]])));
       const unidos=new Map(visibles.map(m=>[m.id,{...m,premioPersistido:true}]));
       for(const m of disponibles)if(!unidos.has(m.id)&&!porHito.has(claveMedallaPeriodo(m)))unidos.set(m.id,{...m,premioPersistido:guardar&&puedeAcreditar});
       const hitosDisponibles=[1,5,10,15,20].filter(n=>!porHito.has(n===1?'primer-gol':'goleador-'+n));
-      return res.status(200).json({ok:true,hitosDisponibles,goles,participacionesConfirmadas,fechasParticipacionPorGol,fechasParticipacionContradictoria,actas:validas.length,identidadAcreditada:puedeAcreditar,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(!Number.isSafeInteger(e?.goles)||e.goles<0)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:[...unidos.values()],nuevas,soloConsulta:!guardar||!puedeAcreditar});
+      return res.status(200).json({ok:true,hitosDisponibles,goles,participacionesConfirmadas,fechasParticipacionPorGol,fechasParticipacionContradictoria,actas:validas.length,identidadAcreditada:puedeAcreditar,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(!Number.isSafeInteger(e?.goles)||e.goles<0)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:premiosUnicosDeFicha([...unidos.values()]),nuevas,soloConsulta:!guardar||!puedeAcreditar});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {

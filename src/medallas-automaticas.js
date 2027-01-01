@@ -13,6 +13,34 @@ export function claveMedallaPeriodo(m){
   const id=String(m?.medallaId||''),acta=String(m?.periodo||m?.codActa||'');
   return esMedallaAutomaticaPorActa(id)&&/^\d{1,20}$/.test(acta)?id+'@'+acta:id;
 }
+
+// Las actas pueden poner los apellidos delante. Solo se mueve el bloque
+// completo, sin inventar iniciales ni buscar coincidencias por dorsal.
+export function clavesPremiosActa(nombre,categoria,dorsal){
+  const slug=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  const partes=slug(nombre).split('_'), fin=':'+slug(categoria)+':'+String(Number(dorsal));
+  const claves=new Set(['jugador:'+partes.join('_')+fin]);
+  if(partes.length<=12 && partes.every(t=>t.length>1) && Number(dorsal)>0){
+    for(let i=1;i<partes.length;i++)claves.add('jugador:'+partes.slice(i).concat(partes.slice(0,i)).join('_')+fin);
+  }
+  return [...claves];
+}
+
+// Solo se aplica después de filtrar por identidad y visibilidad.
+export function premiosUnicosDeFicha(premios){
+  const ids=new Set(),hitos=new Set();
+  return premios.filter(p=>{
+    if(p.id && ids.has(p.id))return false;
+    if(p.id)ids.add(p.id);
+    if(!p.temporada || !esMedallaAutomatica(p.medallaId) || p.origen==='manual')return true;
+    const tipo=claveMedallaPeriodo(p);
+    if(esMedallaAutomaticaPorActa(p.medallaId)&&tipo===p.medallaId)return true;
+    const clave=(esMedallaDeTrayectoria(p.medallaId)?'trayectoria':p.temporada)+'|'+tipo;
+    if(hitos.has(clave))return false;
+    hitos.add(clave);
+    return true;
+  });
+}
 export const esMedallaDeTrayectoria=id=>['debut','partidos-10','partidos-25','partidos-50','partidos-100','legendario-tres-hattricks','legendario-cinco-temporadas','legendario-debut-gol','tres-temporadas'].includes(id);
 
 // Las sesiones recibidas ya han sido validadas y deduplicadas por el servidor.

@@ -1,5 +1,5 @@
 import { categoriaConvocatoria } from './convocatorias.js';
-import { posicionesCapturasFfcv } from '../src/posiciones-plantilla.js';
+import { posicionesCapturasFfcv, aliasConfirmadoPlantilla } from '../src/posiciones-plantilla.js';
 import { createHash } from 'node:crypto';
 export const COLECCION_FOTOS='fotos_perfiles_privadas';
 export const LOTE_VALENTA='valenta-2026-27';
@@ -104,17 +104,19 @@ export function fotosCatalogoPlantilla(registros,plantilla,grupo){
  const inscritos=plantilla.filter(j=>jugadorValenta(j,grupo));
  for(const [,numero,nombre] of oficiales){
   const clave=nombreFoto(nombre), dorsal=dorsalFoto(numero);
-  if(!/^[a-z]{2,}$/.test(clave)||!(Number(dorsal)>0))continue;
+  const confirmado=aliasConfirmadoPlantilla(grupo,dorsal,nombre);
+  if((!confirmado&&!/^[a-z]{2,}$/.test(clave))||!(Number(dorsal)>0))continue;
   if(oficiales.filter(([,d])=>dorsalFoto(d)===dorsal).length!==1)continue;
   const titulares=inscritos.filter(j=>dorsalFoto(j.dorsal)===dorsal);
-  if(titulares.length>1||titulares.some(j=>primerNombreFoto(j.nombre)!==clave))continue;
+  const coincide=n=>confirmado?aliasConfirmadoPlantilla(grupo,dorsal,n)===confirmado:primerNombreFoto(n)===clave;
+  if(titulares.length>1||titulares.some(j=>!coincide(j.nombre)))continue;
   const candidatas=registros.filter(r=>r?.activa===true&&dorsalFoto(r.dorsal)===dorsal);
   if(candidatas.length!==1)continue;
   const r=candidatas[0];
   if(r.pendienteIdentidad===true||!fotoValentaValida(r.foto))continue;
   const nombreClub=String(r.nombreFederativo||'').includes(',')?r.nombreFederativo:r.nombre;
-  if(primerNombreFoto(nombreClub)!==clave)continue;
-  const id=clave+'|'+dorsal;
+  if(!coincide(nombreClub)||confirmado&&r.nombreParcial)continue;
+  const id=(confirmado?nombreFoto(confirmado):clave)+'|'+dorsal;
   if(!fotos.some(f=>f.id===id))fotos.push({id,foto:r.foto});
  }
  return fotos;
