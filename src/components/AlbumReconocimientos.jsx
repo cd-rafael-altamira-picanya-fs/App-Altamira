@@ -18,8 +18,14 @@ export default function AlbumReconocimientos({premios=[],catalogo=[],nombre,cate
  }
  html body #root details[data-ficha-deportiva] div:has(> details.altamira-album-reconocimientos) > details > summary {
    box-sizing: border-box;
-   display: list-item !important;
-   min-height: 40px;
+   display: flex !important;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+   width: 100%;
+   min-width: 0;
+   min-height: 44px;
+   list-style: none;
    padding: 8px 0 !important;
    margin: 0 !important;
    color: #fff !important;
@@ -28,6 +34,23 @@ export default function AlbumReconocimientos({premios=[],catalogo=[],nombre,cate
    line-height: 1.4;
    cursor: pointer;
    overflow-wrap: anywhere;
+ }
+ html body #root details[data-ficha-deportiva] div:has(> details.altamira-album-reconocimientos) > details > summary::-webkit-details-marker {
+   display: none;
+ }
+ /* La flecha depende del apartado, aunque el equipo y la ficha estén abiertos. */
+ html body #root details[data-ficha-deportiva] div:has(> details.altamira-album-reconocimientos) > details > summary::after {
+   content: "";
+   box-sizing: border-box;
+   flex: 0 0 10px;
+   height: 10px;
+   margin: 0 4px 0 auto;
+   border: solid #f4d36a;
+   border-width: 0 2px 2px 0;
+   transform: translateY(-2px) rotate(45deg);
+ }
+ html body #root details[data-ficha-deportiva] div:has(> details.altamira-album-reconocimientos) > details[open] > summary::after {
+   transform: translateY(2px) rotate(225deg);
  }
  html body #root details[data-ficha-deportiva] div:has(> details.altamira-album-reconocimientos) > details > summary:focus-visible {
    outline: 2px solid #f4d36a;
