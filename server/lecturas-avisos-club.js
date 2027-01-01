@@ -1,3 +1,4 @@
+import {avisoEditable} from './escrituras-avisos-club.js';
 import { categoriaConvocatoria } from './convocatorias.js';
 
 const categorias = new Set(['benjamin|m','alevin|m','juvenil|m','promocion valenta|f']);
@@ -37,6 +38,7 @@ export function proyectarAvisosClub(avisos, alcance) {
     if (typeof a.categoria !== 'string' && a.categoria != null) return false;
     return !String(a.categoria||'').trim() || categoriaConvocatoria(a.categoria)===alcance.categoria;
   }).map(a => ({
+    ...(alcance.gestion && avisoEditable(a) ? {editable:true} : {}),
     id: texto(a.id,180), titulo:texto(a.titulo,250), mensaje:texto(a.mensaje,12000),
     autor:texto(a.autor,150), rolAutor:texto(a.rolAutor,60),
     categoria:texto(a.categoria,80), urgente:a.urgente===true,

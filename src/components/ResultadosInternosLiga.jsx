@@ -3,9 +3,9 @@ import {auth} from '../firebase.js';
 import {propuestasExternas} from '../fuentes-escolares.js';
 import {leerResultadosInternos,tablaResultadosInternos,claveResultadoInterno,validarResultadosInternos} from '../resultados-internos.js';
 const serializar=p=>[p.jornada,p.local,p.visitante,p.golesLocal,p.golesVisitante].join(';');
-export default function ResultadosInternosLiga({temporada,categoria,puedeEditar,busqueda='',partidos=[],onDatos=()=>{}}){
+export default function ResultadosInternosLiga({temporada,categoria,perfilId,puedeEditar,busqueda='',partidos=[],onDatos=()=>{}}){
  const [datos,setDatos]=useState(null),[texto,setTexto]=useState(''),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false),[previa,setPrevia]=useState(null),[seleccion,setSeleccion]=useState(null),[golLocal,setGolLocal]=useState(''),[golVisita,setGolVisita]=useState('');
- const endpoint='/api/historial-jugadores?'+new URLSearchParams({tipo:'resultados-internos-liga',temporada,categoria});
+ const endpoint='/api/historial-jugadores?'+new URLSearchParams({tipo:'resultados-internos-liga',temporada,categoria,...(perfilId?{perfilId}:{})});
  async function consultar(opciones={}){
   const token=await auth.currentUser?.getIdToken();
   if(!token)throw Error('Inicia sesión con una cuenta del club.');
@@ -16,7 +16,7 @@ export default function ResultadosInternosLiga({temporada,categoria,puedeEditar,
  useEffect(()=>{let vivo=true;setDatos(null);setTexto('');setPrevia(null);setSeleccion(null);setGolLocal('');setGolVisita('');setMensaje('');
   consultar().then(d=>{if(vivo){setDatos(d);onDatos(d)}}).catch(e=>{if(vivo)setMensaje(e.message)});
   return()=>{vivo=false};
- },[temporada,categoria]);
+ },[temporada,categoria,perfilId]);
  const filas=datos?.registros||[],tabla=tablaResultadosInternos(filas);
  const propuestas=propuestasExternas({temporada,categoria,partidos,registros:filas});
  const filtrar=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(String(busqueda||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());

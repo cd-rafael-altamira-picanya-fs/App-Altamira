@@ -377,8 +377,10 @@ const REGISTRO_AISLADO_URL = 'https://altamira-registros-pruebas-git-pruebas-app
 const MODO_REGISTRO_FAMILIAR = modoRegistroCliente(import.meta.env,auth.app.options.projectId);
 const REGISTRO_AISLADO_ACTIVO = MODO_REGISTRO_FAMILIAR === 'aislado';
 const REGISTRO_REAL_PREPARADO = MODO_REGISTRO_FAMILIAR === 'real-autorizado';
-const LECTURA_PLANTILLA_SEGURA = REGISTRO_AISLADO_ACTIVO || REGISTRO_REAL_PREPARADO;
 const REGISTRO_FAMILIAR_ACTIVO = Boolean(MODO_REGISTRO_FAMILIAR);
+// Solo el servidor confirma la cuenta, el rol y qué operaciones están permitidas.
+const SERVICIOS_CLUB = REGISTRO_AISLADO_ACTIVO || REGISTRO_REAL_PREPARADO;
+const LECTURA_PLANTILLA_SEGURA = SERVICIOS_CLUB;
 const REGISTRO_DESDE_PREVIEW_ORIGINAL = !REGISTRO_FAMILIAR_ACTIVO && import.meta.env.VITE_VERCEL_ENV === 'preview' && import.meta.env.VITE_VERCEL_GIT_COMMIT_REF === 'pruebas';
 const ABRIR_REGISTRO_AISLADO = REGISTRO_AISLADO_ACTIVO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('registroPruebas') === '1';
 const CONFIG_FIRESTORE_LEGADO={proyectoAuth:auth.app.options.projectId,proyectoDb:db.app.options.projectId,aislado:import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO==='true'||REGISTRO_REAL_PREPARADO};
@@ -6325,9 +6327,10 @@ function TarjetaMiPerfil({
             Tel: {perfil.telefono}
           </div>
         )}
-        <button type="button" className="btn-primary" onClick={handleAbrirEditarPerfil}>
-          {perfil?.gestionProfileId ? 'Editar perfil de gestión' : sinDorsalUsuarioActual ? 'Editar foto, nombre, teléfono o contraseña' : 'Editar foto, nombre, dorsal, edad, teléfono o contraseña'}
-        </button>
+        {(!SERVICIOS_CLUB || (perfil?.rol==='Jugador' && !perfil?.gestionProfileId)) &&
+          <button type="button" className="btn-primary" onClick={handleAbrirEditarPerfil}>
+            {SERVICIOS_CLUB ? 'Editar datos de contacto' : perfil?.gestionProfileId ? 'Editar perfil de gestión' : sinDorsalUsuarioActual ? 'Editar foto, nombre, teléfono o contraseña' : 'Editar foto, nombre, dorsal, edad, teléfono o contraseña'}
+          </button>}
         <div className="mi-perfil-creado-por" style={{ fontSize: 11, marginTop: 6 }}>
           App creada por <strong>{NOMBRE_CREADOR_APP}</strong>
         </div>
@@ -6609,21 +6612,6 @@ function mensajeResultadoAltamira(p, categoria, codigoAltamira, fechaFormateada)
 
 export default function App() {
   const [visitasGlobales,setVisitasGlobales]=useState(null);
-  useEffect(()=>{
-    let activo=true,version=0;
-    const cancelar=onAuthStateChanged(auth,async usuario=>{
-      const actual=++version;
-      if(!usuario?.emailVerified){if(activo)setVisitasGlobales(null);return;}
-      try{
-        const token=await usuario.getIdToken();
-        const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'visita-global'})});
-        const datos=await respuesta.json();
-        if(activo&&actual===version&&respuesta.ok&&Number.isSafeInteger(datos.total))setVisitasGlobales(datos.total);
-      }catch{}
-    });
-    return ()=>{activo=false;cancelar();};
-  },[]);
-
   // Recuperar la pestaña seleccionada para que un refresco de página
   // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
   const [tab, setTabState] = useState(() => {
@@ -7362,7 +7350,35 @@ export default function App() {
   const [altaConfirmadaServidor,setAltaConfirmadaServidor]=useState(null);
   const altaRealSeleccionada=REGISTRO_REAL_PREPARADO&&sesionIniciada&&esAltaPendiente(perfil?.id);
   const altaRealEnApp=altaRealSeleccionada&&altaConfirmadaServidor?.uid===auth.currentUser?.uid&&altaConfirmadaParaPerfil(altaConfirmadaServidor?.estado,perfil,auth.currentUser);
-  const lecturaAvisosSegura=REGISTRO_AISLADO_ACTIVO||altaRealEnApp;
+  const sesionClubLista=sesionIniciada && (!altaRealSeleccionada || altaRealEnApp);
+  const lecturaAvisosSegura=SERVICIOS_CLUB && (!altaRealSeleccionada || altaRealEnApp);
+  // Esperar al perfil y a la cookie individual de gestión. La autenticación de
+  // Firebase puede terminar antes de que el usuario elija su perfil.
+  useEffect(()=>{
+    setVisitasGlobales(null);
+    if(!SERVICIOS_CLUB || !sesionClubLista || !perfil?.authUid)return;
+    const controller=new AbortController();
+    const usuario=auth.currentUser;
+    if(!usuario?.emailVerified || usuario.uid!==perfil.authUid)return;
+    const consultar=async()=>{
+      try{
+        const token=await usuario.getIdToken();
+        if(controller.signal.aborted || auth.currentUser!==usuario)return;
+        const r=await fetch('/api/historial-jugadores',{
+          method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal,
+          headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+          body:JSON.stringify({action:'visita-global',perfilId:perfil.id})
+        });
+        if(!r.ok)return;
+        const datos=await r.json();
+        if(!controller.signal.aborted && auth.currentUser===usuario && Number.isSafeInteger(datos.total) && datos.total>=0)
+          setVisitasGlobales(datos.total);
+      }catch{ /* Si no hay red, repetir al recuperar la conexión. */ }
+    };
+    void consultar();
+    window.addEventListener('online',consultar);
+    return ()=>{controller.abort();window.removeEventListener('online',consultar);};
+  },[sesionClubLista,perfil?.authUid,perfil?.id,perfil?.gestionProfileId]);
   useEffect(()=>{
     if(!sesionIniciada||!altaRealSeleccionada)setAltaConfirmadaServidor(null);
   },[sesionIniciada,altaRealSeleccionada]);
@@ -7404,14 +7420,18 @@ export default function App() {
   const [normativaLiga,setNormativaLiga]=useState(null);
   const [archivosLigaInterna,setArchivosLigaInterna]=useState({});
   const reglasLiga=normativaLiga?.reglas||{};
-  const usuarioLiga=sesionIniciada?String(auth.currentUser?.uid||''):'';
+  const usuarioLiga=sesionClubLista?String(auth.currentUser?.uid||''):'';
+  const perfilLiga=altaRealEnApp?{perfilId:perfil.id}:{};
   const cuentaLiga=usuarioLiga+'|'+String(perfil?.gestionProfileId||perfil?.id||'');
   useEffect(()=>{
     let vivo=true;setNormativaLiga(null);setArchivosLigaInterna({});
-    if(usuarioLiga)leerLigaInterna('normativa-liga-interna').then(d=>{if(vivo)setNormativaLiga(d)}).catch(()=>{});
+    if(usuarioLiga&&(!altaRealEnApp||categoriaEscolar(perfil.categoria)))leerLigaInterna('normativa-liga-interna',perfilLiga).then(d=>{if(vivo)setNormativaLiga(d)}).catch(()=>{});
     return()=>{vivo=false};
   },[cuentaLiga]);
-  const guardarArchivoLiga=(temporada,categoria,d)=>setArchivosLigaInterna(prev=>({...prev,[cuentaLiga+'|'+temporada+'|'+categoriaEscolar(categoria)]:d}));
+  const guardarArchivoLiga=(temporada,categoria,d)=>{
+    const clave=cuentaLiga+'|'+temporada+'|'+categoriaEscolar(categoria);
+    setArchivosLigaInterna(prev=>prev[clave]?.revision>d.revision?prev:{...prev,[clave]:d});
+  };
   const tempLigaConsulta=medallasDatos.temporadaActual;
   const tempPartidoDetalle=temporadaEncuentro(partidoSeleccionadoDetalle);
   useEffect(()=>{
@@ -7419,8 +7439,9 @@ export default function App() {
     let vivo=true;
     const temporadas=[...new Set([tempLigaConsulta,tempPartidoDetalle].filter(Boolean))];
     for(const t of temporadas)for(const cat of ['benjamin','alevin']){
+      if(altaRealEnApp&&cat!==categoriaEscolar(perfil.categoria))continue;
       if(!esCompeticionFormativa(t,cat,reglasLiga)||archivosLigaInterna[cuentaLiga+'|'+t+'|'+cat])continue;
-      leerLigaInterna('resultados-internos-liga',{temporada:t,categoria:cat}).then(d=>{if(vivo)guardarArchivoLiga(t,cat,d)}).catch(()=>{});
+      leerLigaInterna('resultados-internos-liga',{temporada:t,categoria:cat,...perfilLiga}).then(d=>{if(vivo)guardarArchivoLiga(t,cat,d)}).catch(()=>{});
     }
     return()=>{vivo=false};
   },[cuentaLiga,tab,tempLigaConsulta,tempPartidoDetalle,normativaLiga]);
@@ -8036,10 +8057,8 @@ export default function App() {
     Boolean(isAdmin) ||
     rolActual.includes('entrenador') ||
     rolActual.includes('directiva');
-  const puedePublicarAvisos =
-    Boolean(isAdmin) ||
-    rolActual.includes('entrenador') ||
-    rolActual.includes('directiva');
+  const puedePublicarAvisos = SERVICIOS_CLUB ? gestionPremiosVisible :
+    Boolean(isAdmin) || rolActual.includes('entrenador') || rolActual.includes('directiva');
   const sinDorsalUsuarioActual = esRolSinDorsal(perfil?.rol);
 
   const [categoriaPlantillaActiva, setCategoriaPlantillaActivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_categoria_plantilla') || localStorage.getItem('cdra_categoria_plantilla'); if (CATEGORIAS_CLUB.includes(v)) return v; } catch {} const categoriaPerfil = String(perfil?.categoria || '').trim(); return CATEGORIAS_CLUB.find((cat) => cat === categoriaPerfil) || CATEGORIAS_CLUB[0]; });
@@ -8093,7 +8112,7 @@ export default function App() {
   const plantillaCategoriaCompleta=ordenarPlantillaIntegral([...jugadoresCategoriaActiva,...catalogoCategoriaActiva]);
   const plantillaIntegralVisible=plantillaCategoriaCompleta.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const jugadoresSinCategoriaVisibles=jugadoresSinCategoria.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
-  const [avisosLocales, setAvisos] = useState(() => REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
+  const [avisosLocales, setAvisos] = useState(() => SERVICIOS_CLUB ? [] : leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [lecturaAvisosPiloto, setLecturaAvisosPiloto] = useState({clave:'',estado:'',avisos:[],error:''});
   const alcanceAvisosClave = lecturaAvisosSegura ? claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada) : '';
   const avisos = (lecturaAvisosSegura||altaRealSeleccionada) ? avisosDeAlcance(lecturaAvisosPiloto,alcanceAvisosClave) : avisosLocales;
@@ -10413,7 +10432,7 @@ export default function App() {
       return;
     }
 
-    if(REGISTRO_AISLADO_ACTIVO){
+    if(SERVICIOS_CLUB){
       const usuario=auth.currentUser, revision=revisionSesionRef.current, ficha=perfil;
       if(!usuario?.emailVerified||!ficha?.id||ficha.authUid!==usuario.uid||ficha.rol!=='Jugador'||ficha.gestionProfileId)return mostrarAlerta('Inicia sesión con la cuenta verificada de esta ficha.');
       if(guardandoFichaPersonalRef.current)return;
@@ -10426,8 +10445,9 @@ export default function App() {
         if(!vigente())return;
         setPerfil(actual=>actual?.id===ficha.id&&actual.authUid===usuario.uid?{...actual,nombre:resultado.nombre,telefono:resultado.telefono}:actual);
         setForzarOnboarding(false);
+        lecturaFichasConsultaRef.current.cancelar();
         void cargarFichasSeguras();
-        mostrarAlerta('Datos de contacto guardados en Firebase de pruebas.');
+        mostrarAlerta('Datos de contacto guardados.');
       }catch(error){if(vigente())mostrarAlerta(error.message||'No se confirmó el guardado.');}
       finally{guardandoFichaPersonalRef.current=false;setGuardandoFichaPersonal(false);}
       return;
@@ -10734,6 +10754,15 @@ export default function App() {
     } catch(e) { mostrarAlerta(e.message || 'No se pudo cerrar las sesiones.'); }
   };
 
+  // Si el perfil se abre automáticamente al iniciar sesión, rellenar el
+  // formulario con la ficha elegida en lugar del borrador anterior.
+  useEffect(()=>{
+    if(!SERVICIOS_CLUB || !sesionIniciada || perfil?.rol!=='Jugador' || !perfil?.id)return;
+    setFormNombre(perfil.nombre||'');
+    setFormTelefono(perfil.telefono||'');
+    setFormRol('Jugador');
+  },[sesionIniciada,perfil?.id,perfil?.authUid,perfil?.rol,perfil?.nombre,perfil?.telefono]);
+
   const handleAbrirEditarPerfil = () => {
     const dorsalActual = String(perfil.dorsal || '').trim();
     setFormNombre(perfil.nombre || '');
@@ -10780,7 +10809,7 @@ export default function App() {
   const alcanceEscrituraActualRef=useRef(alcanceAvisosClave);
   alcanceEscrituraActualRef.current=alcanceAvisosClave;
   const guardarAvisoPiloto=async(datos)=>{
-    if(!REGISTRO_AISLADO_ACTIVO||!alcanceAvisosClave||!auth.currentUser||!['directiva','dani','sergio'].includes(perfil?.gestionProfileId))throw new Error('La escritura requiere gestión autorizada en Firebase de pruebas.');
+    if(!SERVICIOS_CLUB||!alcanceAvisosClave||!auth.currentUser||!['directiva','dani','sergio'].includes(perfil?.gestionProfileId))throw new Error('Se requiere una sesión de gestión autorizada.');
     if(escrituraAvisoPilotoRef.current)throw new Error('Ya se está guardando un aviso.');
     const alcance=alcanceAvisosClave;
     escrituraAvisoPilotoRef.current=true;
@@ -10795,6 +10824,7 @@ export default function App() {
       const resultado=await escribirAvisoSeguro({usuario:auth.currentUser,datos:solicitud});
       if(datos.operacion==='crear')borradorAvisoPilotoRef.current=null;
       if(alcanceEscrituraActualRef.current!==alcance)throw new Error('La sesión cambió. Comprueba el aviso al volver al perfil original.');
+      lecturaAvisosConsultaRef.current.cancelar();
       await cargarAvisosSeguros();
       if(alcanceEscrituraActualRef.current!==alcance)throw new Error('La sesión cambió. Comprueba el aviso al volver al perfil original.');
       return resultado;
@@ -10806,22 +10836,30 @@ export default function App() {
 
   const [cambioManual, setCambioManual] = useState(null);
   const [enviandoCambioManual, setEnviandoCambioManual] = useState(false);
+  useEffect(()=>{
+    borradorAvisoPilotoRef.current=null;
+    setCambioManual(null);
+    setShowForm(false);
+    setEditandoAvisoId(null);
+    setFormEdicionAviso({titulo:'',mensaje:'',urgente:false});
+    setNuevoAviso({titulo:'',mensaje:'',urgente:false});
+  },[alcanceAvisosClave]);
   const partidosCambioManual = cambioManual ? (partidosLista || []).filter(p=>p.id && p.categoria===cambioManual.categoria && !['jugado','jugados','finalizado'].includes(String(p.estado).toLowerCase()) && esNombreEquipoAltamira(p.local) !== esNombreEquipoAltamira(p.visitante)) : [];
   const partidoCambioManual = partidosCambioManual.find(p=>String(p.id)===cambioManual?.partidoId);
   const enviarCambioManual = async (e) => {
     e.preventDefault();
     if(enviandoCambioManual||guardandoAvisoPiloto||!puedePublicarAvisos||!sesionIniciada||!partidoCambioManual)return;
-    if(!REGISTRO_AISLADO_ACTIVO)return mostrarAlerta('La publicación de cambios requiere el Firebase aislado de pruebas.');
+    if(!SERVICIOS_CLUB)return mostrarAlerta('La publicación de cambios no está disponible en este entorno.');
     const c=cambioManual;
     if(!c.fecha&&!c.hora&&!c.pabellon.trim())return mostrarAlerta('Indica al menos un cambio.');
     const titulo='Cambio de partido · '+c.categoria;
     const mensaje=['Encuentro: '+partidoCambioManual.local+' - '+partidoCambioManual.visitante,c.fecha?'Nueva fecha: '+c.fecha:'',c.hora?'Nueva hora: '+c.hora:'',c.pabellon.trim()?'Nuevo pabellón: '+c.pabellon.trim():'',c.observacion.trim()].filter(Boolean).join('\n');
-    if(!window.confirm(titulo+'\n'+mensaje+'\n\n¿Publicar solo en Noticias de pruebas, sin enviar correos?'))return;
+    if(!window.confirm(titulo+'\n'+mensaje+'\n\n¿Publicar este cambio en Noticias para la categoría seleccionada, sin enviar correos?'))return;
     setEnviandoCambioManual(true);
     try{
-      await guardarAvisoPiloto({operacion:'crear',titulo,mensaje,categoria:c.categoria,urgente:true});
+      await guardarAvisoPiloto({operacion:'crear',titulo,mensaje,categoria:c.categoria==='Copa Valenta ♀'?'Promoción Valenta ♀':c.categoria,urgente:true});
       setCambioManual(null);
-      mostrarAlerta('Cambio publicado en Noticias de pruebas. No se han enviado correos.');
+      mostrarAlerta('Cambio publicado en Noticias. No se han enviado correos.');
     }catch(error){mostrarAlerta(error.message||'No se confirmó la publicación del cambio.');}
     finally{setEnviandoCambioManual(false);}
   };
@@ -10863,12 +10901,12 @@ export default function App() {
       mostrarAlerta('Solo Directiva o un entrenador pueden publicar avisos.');
       return;
     }
-    if (!nuevoAviso.titulo || !nuevoAviso.mensaje) return;
-    if(REGISTRO_AISLADO_ACTIVO){
+    if (!nuevoAviso.titulo.trim() || !nuevoAviso.mensaje.trim()) return;
+    if(SERVICIOS_CLUB){
       try{
         await guardarAvisoPiloto({operacion:'crear',titulo:nuevoAviso.titulo,mensaje:nuevoAviso.mensaje,urgente:Boolean(nuevoAviso.urgente),categoria:''});
         setShowForm(false);setNuevoAviso({titulo:'',mensaje:'',urgente:false});
-        mostrarAlerta('Aviso publicado en Noticias de pruebas. No se han enviado correos.');
+        mostrarAlerta('Aviso publicado en Noticias. No se han enviado correos.');
       }catch(error){mostrarAlerta(error.message||'No se confirmó la publicación. Se conserva el borrador.');}
       return;
     }
@@ -10964,8 +11002,9 @@ export default function App() {
   };
 
   const handleIniciarEdicionAviso = (aviso) => {
-    if (!puedePublicarAvisos) return;
+    if (!puedePublicarAvisos || guardandoAvisoPiloto || enviandoCambioManual) return;
     setShowForm(false);
+    setCambioManual(null);
     setEditandoAvisoId(aviso.id);
     revisionAvisoEdicionRef.current=Number.isSafeInteger(aviso.revision)?aviso.revision:0;
     setFormEdicionAviso({
@@ -10999,11 +11038,11 @@ export default function App() {
       urgente: Boolean(formEdicionAviso.urgente)
     };
 
-    if(REGISTRO_AISLADO_ACTIVO){
+    if(SERVICIOS_CLUB){
       try{
         await guardarAvisoPiloto({operacion:'editar',id:avisoId,...cambios,revision:revisionAvisoEdicionRef.current});
         handleCancelarEdicionAviso();
-        mostrarAlerta('Aviso actualizado en Firebase de pruebas. No se han enviado correos.');
+        mostrarAlerta('Aviso actualizado en Noticias. No se han enviado correos.');
       }catch(error){mostrarAlerta(error.message||'No se confirmó la edición. Se conserva el borrador.');}
       return;
     }
@@ -12877,14 +12916,14 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 
         <main className="container" style={{ touchAction: "pan-y" }}>
           <form className="card onboarding-form" onSubmit={handleGuardarConfiguracionObligatoria}>
-{forzarOnboarding && (sinDorsalUsuarioActual || perfilJugadorCompleto(perfil)) && <button type="button" className="btn-rsvp" onClick={()=>{setFormPinNuevo('');setFormPinConfirm('');setForzarOnboarding(false);}}>← Volver sin guardar</button>}
+{forzarOnboarding && (altaRealEnApp || sinDorsalUsuarioActual || perfilJugadorCompleto(perfil)) && <button type="button" className="btn-rsvp" onClick={()=>{setFormPinNuevo('');setFormPinConfirm('');setForzarOnboarding(false);}}>← Volver sin guardar</button>}
             <div className="section-title">
               <KeyRound size={19} /> {editandoEspecial ? `Editar Perfil (${formRol})` : 'Completa tu Perfil de Jugador'}
             </div>
 
-            {REGISTRO_AISLADO_ACTIVO ? (
+            {SERVICIOS_CLUB ? (
               <>
-                <p style={{color:'#f4d36a'}}>Datos de contacto de tu ficha de pruebas. Los cambios de equipo, dorsal, foto y contraseña no se realizan desde este formulario.</p>
+                <p style={{color:'#f4d36a'}}>Aquí puedes actualizar tu teléfono. Si tu ficha deportiva ya está vinculada, solicita a Directiva cualquier corrección del nombre.</p>
                 <div className="field-group">
                   <label className="field-label" htmlFor="ficha-segura-nombre">Nombre *</label>
                   <input id="ficha-segura-nombre" className="field-input" value={formNombre} maxLength={120} readOnly={Boolean(perfil.categoria||perfil.dorsal)} onChange={e=>setFormNombre(e.target.value)} required />
@@ -13028,7 +13067,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 
             <button type="submit" className="btn-primary" disabled={guardandoFechaNacimiento} style={{border:'2px solid #CAAA35'}}>{guardandoFechaNacimiento ? 'Guardando…' : 'Guardar y Entrar a la App'}</button>
             </>}
-{forzarOnboarding && (sinDorsalUsuarioActual || perfilJugadorCompleto(perfil)) && <button type="button" className="btn-rsvp" onClick={()=>{setFormPinNuevo('');setFormPinConfirm('');setForzarOnboarding(false);}}>← Volver sin guardar</button>}
+{forzarOnboarding && (altaRealEnApp || sinDorsalUsuarioActual || perfilJugadorCompleto(perfil)) && <button type="button" className="btn-rsvp" onClick={()=>{setFormPinNuevo('');setFormPinConfirm('');setForzarOnboarding(false);}}>← Volver sin guardar</button>}
           </form>
         <footer style={{margin:'24px auto 16px',padding:'18px 12px',maxWidth:480,textAlign:'center',borderTop:'1px solid #caaa35',color:'#f4d36a'}}><div style={{fontSize:12,color:'#ffffff'}}>© 2026 · App Altamira</div><div style={{fontWeight:800,fontSize:15,marginTop:8}}>Desarrollada por @Dagakol</div><p style={{fontSize:12,color:'#ffffff',margin:'8px 0'}}>¿Quieres una aplicación para tu negocio o proyecto?</p><a href="https://wa.me/34610304636?text=Hola%20David%2C%20he%20visto%20la%20app%20de%20Altamira%20y%20estoy%20interesado%2Fa%20en%20crear%20una%20aplicaci%C3%B3n%20para%20mi%20empresa%2C%20negocio%2C%20club%20o%20proyecto.%20%C2%BFPodr%C3%ADas%20informarme%3F" target="_blank" rel="noopener noreferrer" aria-label="Solicita información por WhatsApp a @Dagakol" style={{display:'inline-block',border:'1px solid #f4d36a',borderRadius:10,padding:'8px 14px',color:'#f4d36a',background:'#10234d',fontSize:13,textDecoration:'none'}}>💬 Solicita información</a></footer>
 </main>
@@ -14497,7 +14536,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
 
             {ligaSubtab==='tabla'&&modoLiga==='pendiente'&&<div className="card">Normativa pendiente de confirmar para esta temporada. Directiva podrá configurar el tipo de competición cuando se publique la circular.</div>}
-            {ligaSubtab === 'tabla' && ligaFormativa && <ResultadosInternosLiga key={medallasDatos.temporadaActual+'-'+categoriaActiva} temporada={medallasDatos.temporadaActual} categoria={categoriaActiva} puedeEditar={puedeGestionarAlaYGoles} busqueda={ligaBusqueda} onDatos={d=>guardarArchivoLiga(medallasDatos.temporadaActual,categoriaActiva,d)} partidos={Object.entries(resultadosFfcv||{}).filter(([k])=>k.startsWith(normalizarCategoria(categoriaActiva)+'-')).flatMap(([k,j])=>(j.partidos||[]).filter(p=>p.local&&p.visitante&&p.local!==p.visitante&&!/descans/i.test(p.local+' '+p.visitante)&&marcadorEscolarNoPublicado(p,categoriaActiva,reglasLiga)&&['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase())&&!p.estadoFederativoEspecial).map(p=>({...p,jornada:Number(k.split('-')[1])})))}/>}
+            {ligaSubtab === 'tabla' && ligaFormativa && <ResultadosInternosLiga key={cuentaLiga+'|'+medallasDatos.temporadaActual+'-'+categoriaActiva} perfilId={perfilLiga.perfilId} temporada={medallasDatos.temporadaActual} categoria={categoriaActiva} puedeEditar={puedeGestionarAlaYGoles} busqueda={ligaBusqueda} onDatos={d=>guardarArchivoLiga(medallasDatos.temporadaActual,categoriaActiva,d)} partidos={Object.entries(resultadosFfcv||{}).filter(([k])=>k.startsWith(normalizarCategoria(categoriaActiva)+'-')).flatMap(([k,j])=>(j.partidos||[]).filter(p=>p.local&&p.visitante&&p.local!==p.visitante&&!/descans/i.test(p.local+' '+p.visitante)&&marcadorEscolarNoPublicado(p,categoriaActiva,reglasLiga)&&['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase())&&!p.estadoFederativoEspecial).map(p=>({...p,jornada:Number(k.split('-')[1])})))}/>}
             {ligaSubtab === 'tabla' && modoLiga==='oficial' && (
               <section style={{display:'grid',gap:10}}> 
                 <div className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.4)'}}>
@@ -15489,35 +15528,43 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               {lecturaAvisosPiloto.clave!==alcanceAvisosClave || !alcanceAvisosClave ? 'Selecciona una ficha vinculada para consultar Noticias.' : lecturaAvisosPiloto.estado==='cargando' ? 'Consultando avisos…' : lecturaAvisosPiloto.estado==='error' ? lecturaAvisosPiloto.error : 'Lectura segura de avisos.'}
               {alcanceAvisosClave && lecturaAvisosPiloto.estado!=='cargando' && <button type="button" className="btn-rsvp" onClick={cargarAvisosSeguros}>Actualizar avisos</button>}
               {lecturaAvisosPiloto.clave===alcanceAvisosClave&&lecturaAvisosPiloto.errorActualizacion&&<p role="status">{lecturaAvisosPiloto.errorActualizacion} Se muestran los últimos avisos consultados.</p>}
-              {puedePublicarAvisos && <p className="info-card-sub">Publicación y edición solo en Firebase de pruebas, sin correos. La eliminación aún está protegida.</p>}
+              {puedePublicarAvisos && <p className="info-card-sub">Los avisos se publican en Noticias. No se envían correos.</p>}
             </div>}
             {avisosSubtab==='avisos' && puedePublicarAvisos && sesionIniciada && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <section className="card">
-              <button type="button" className="subtab active" style={{width:'100%',background:'#173454',color:'#f4d36a',border:'1px solid #caaa35',borderBottom:'5px solid #caaa35',borderRadius:12,padding:12}} onClick={()=>setCambioManual(cambioManual?null:{categoria:'',partidoId:'',fecha:'',hora:'',pabellon:'',observacion:''})}><Bell size={18}/> Notificar cambio de partido</button>
+              {SERVICIOS_CLUB && <button type="button" className="btn-primary" style={{width:'100%',marginBottom:10,minHeight:44}}
+                aria-expanded={showForm} disabled={guardandoAvisoPiloto||enviandoCambioManual||!alcanceAvisosClave}
+                onClick={()=>{handleCancelarEdicionAviso();setCambioManual(null);setShowForm(v=>!v);}}>
+                <Pencil size={17} aria-hidden="true"/>{showForm?'Cerrar formulario':'Nuevo aviso'}
+              </button>}
+              <button type="button" className="subtab active" style={{width:'100%',background:'#173454',color:'#f4d36a',border:'1px solid #caaa35',borderBottom:'5px solid #caaa35',borderRadius:12,padding:12}}
+                aria-expanded={Boolean(cambioManual)} disabled={guardandoAvisoPiloto||enviandoCambioManual||!alcanceAvisosClave}
+                onClick={()=>{handleCancelarEdicionAviso();setShowForm(false);setCambioManual(cambioManual?null:{categoria:'',partidoId:'',fecha:'',hora:'',pabellon:'',observacion:''});}}>
+                <Bell size={18} aria-hidden="true"/> {cambioManual?'Cerrar cambio de partido':'Notificar cambio de partido'}
+              </button>
+                {puedePublicarAvisos && showForm && (
+                  <form className="form-box altamira-form-comunicado" onSubmit={handleAddAviso}>
+                    <input aria-label="Título del aviso" placeholder="Título del aviso *" maxLength={250} required value={nuevoAviso.titulo} onChange={(e) => setNuevoAviso({ ...nuevoAviso, titulo: e.target.value })} />
+                    <textarea rows="3" aria-label="Mensaje del aviso" placeholder="Mensaje para jugadores y familias *" maxLength={12000} required value={nuevoAviso.mensaje} onChange={(e) => setNuevoAviso({ ...nuevoAviso, mensaje: e.target.value })} />
+                    <label className="checkbox-inline">
+                      <input type="checkbox" className="checkbox-auto" checked={nuevoAviso.urgente} onChange={(e) => setNuevoAviso({ ...nuevoAviso, urgente: e.target.checked })} />
+                      Marcar como Urgente
+                    </label>
+                    <button type="submit" className="btn-primary" disabled={guardandoAvisoPiloto||!nuevoAviso.titulo.trim()||!nuevoAviso.mensaje.trim()}>{guardandoAvisoPiloto?'Guardando…':'Publicar Aviso'}</button>
+                  </form>
+                )}
               {cambioManual && <form className="form-box" style={{background:"#10243e",color:"#fff",border:"1px solid #caaa35",borderRadius:14,padding:14,display:"grid",gap:12}} onSubmit={enviarCambioManual}>
-                <label style={{color:"#f4d36a",display:"grid",gap:6}}>Categoría<ClubSelect required value={cambioManual.categoria} onChange={e=>setCambioManual({...cambioManual,categoria:e.target.value,partidoId:''})}><option value="">Seleccionar categoría</option>{CATEGORIAS_VISIBLES_CLUB.map(c=><option key={c} value={c}>{c}</option>)}</ClubSelect></label>
+                <label style={{color:"#f4d36a",display:"grid",gap:6}}>Categoría<ClubSelect required value={cambioManual.categoria} onChange={e=>setCambioManual({...cambioManual,categoria:e.target.value,partidoId:''})}><option value="">Seleccionar categoría</option>{COMPETICIONES_FFCV.map(c=><option key={c} value={c}>{c}</option>)}</ClubSelect></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Partido<ClubSelect required value={cambioManual.partidoId} onChange={e=>setCambioManual({...cambioManual,partidoId:e.target.value})}><option value="">Seleccionar partido</option>{partidosCambioManual.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.local} - {p.visitante}</option>)}</ClubSelect></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nueva fecha<input style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} type="date" value={cambioManual.fecha} onChange={e=>setCambioManual({...cambioManual,fecha:e.target.value})}/></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nueva hora<input style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} type="time" value={cambioManual.hora} onChange={e=>setCambioManual({...cambioManual,hora:e.target.value})}/></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nuevo pabellón<input style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} maxLength={200} value={cambioManual.pabellon} onChange={e=>setCambioManual({...cambioManual,pabellon:e.target.value})}/></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Observaciones<textarea style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} maxLength={1000} value={cambioManual.observacion} onChange={e=>setCambioManual({...cambioManual,observacion:e.target.value})}/></label>
-                <button className="subtab active" style={{background:"#173454",color:"#f4d36a",border:"1px solid #caaa35",borderBottom:"5px solid #caaa35",borderRadius:12,padding:12}} type="submit" disabled={enviandoCambioManual||guardandoAvisoPiloto||!partidoCambioManual}>{enviandoCambioManual?'Enviando…':'Revisar y enviar aviso'}</button>
+                <button className="subtab active" style={{background:"#173454",color:"#f4d36a",border:"1px solid #caaa35",borderBottom:"5px solid #caaa35",borderRadius:12,padding:12}} type="submit" disabled={enviandoCambioManual||guardandoAvisoPiloto||!partidoCambioManual}>{enviandoCambioManual?'Enviando…':'Revisar y publicar en Noticias'}</button>
               </form>}
             </section>}
             {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos SelectorCategoria={ClubSelect} categoriasPermitidas={COMPETICIONES_FFCV} avisos={avisosCambiosCalendario} reintentarCambios={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?()=>reintentarCambios():undefined} consultarPendientes={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?async()=>(await solicitarCambioCompartido({accion:'listar_cambios_pendientes'})).avisos:undefined} publicarPendiente={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?id=>solicitarCambioCompartido({accion:'publicar_cambio_partido',id}):undefined}/></div>}
             {avisosSubtab === 'avisos' && (
               <>
-                {puedePublicarAvisos && showForm && (
-                  <form className="form-box altamira-form-comunicado" onSubmit={handleAddAviso}>
-                    <input placeholder="Título del aviso *" required value={nuevoAviso.titulo} onChange={(e) => setNuevoAviso({ ...nuevoAviso, titulo: e.target.value })} />
-                    <textarea rows="3" placeholder="Mensaje para jugadores y familias *" required value={nuevoAviso.mensaje} onChange={(e) => setNuevoAviso({ ...nuevoAviso, mensaje: e.target.value })} />
-                    <label className="checkbox-inline">
-                      <input type="checkbox" className="checkbox-auto" checked={nuevoAviso.urgente} onChange={(e) => setNuevoAviso({ ...nuevoAviso, urgente: e.target.checked })} />
-                      Marcar como Urgente
-                    </label>
-                    <button type="submit" className="btn-primary" disabled={REGISTRO_AISLADO_ACTIVO&&guardandoAvisoPiloto}>{guardandoAvisoPiloto?'Guardando…':'Publicar Aviso'}</button>
-                  </form>
-                )}
-
                 {avisos.map((a) => {
                   const estaEditando = editandoAvisoId === a.id && puedePublicarAvisos;
                   return (
@@ -15555,8 +15602,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             Marcar como Urgente
                           </label>
                           <div className="edit-aviso-actions">
-                            <button type="submit" className="btn-primary">
-                              Guardar cambios
+                            <button type="submit" className="btn-primary" disabled={guardandoAvisoPiloto}>
+                              {guardandoAvisoPiloto?'Guardando…':'Guardar cambios'}
                             </button>
                             <button
                               type="button"
@@ -15573,9 +15620,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <span className={`tag ${a.urgente ? 'urgent' : ''}`}>
                               {a.urgente ? 'Urgente' : 'Comunicado'}
                             </span>
-                            {(puedePublicarAvisos || isAdmin) && (
+                            {((puedePublicarAvisos && (!SERVICIOS_CLUB || a.editable)) || (isAdmin && FIRESTORE_LEGADO_PERMITIDO)) && (
                               <div className="aviso-card-actions">
-                                {puedePublicarAvisos && (
+                                {puedePublicarAvisos && (!SERVICIOS_CLUB || a.editable) && (
                                   <button
                                     type="button"
                                     className="btn-rsvp"
@@ -15585,7 +15632,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                                     <Pencil size={13} /> Editar
                                   </button>
                                 )}
-                                {isAdmin && (
+                                {isAdmin && FIRESTORE_LEGADO_PERMITIDO && (
                                   <button className="btn-danger" onClick={() => handleDelete('avisos', a.id)}>
                                     <Trash2 size={14} />
                                   </button>

@@ -25,6 +25,10 @@ export function prepararEscrituraAviso(user, body) {
     actor:{perfilId:gestion.profileId,nombre:String(gestion.nombre||'Gestión del club').slice(0,150),rol:gestion.profileId==='directiva'?'Directiva':'Entrenador'}};
 }
 
+export function avisoEditable(data) {
+  return (!data.tipo || data.tipo==='aviso-manual') && ['Directiva','Entrenador'].includes(data.rolAutor);
+}
+
 export async function guardarAvisoSeguro(db, operacion, timestamp) {
   if(!operacion||operacion.error)return {estado:'rechazado'};
   const {id,campos,actor,uid,revision}=operacion;
@@ -41,7 +45,7 @@ export async function guardarAvisoSeguro(db, operacion, timestamp) {
       return {estado:'creado',id};
     }
     if(!previo.exists)return {estado:'no-existe'};
-    if(data.tipo&&data.tipo!=='aviso-manual'||!['Directiva','Entrenador'].includes(data.rolAutor))return {estado:'protegido'};
+    if(!avisoEditable(data))return {estado:'protegido'};
     const actual=Number.isSafeInteger(data.revision)&&data.revision>=0?data.revision:0;
     if(actual!==revision)return {estado:'conflicto'};
     tx.update(ref,{...campos,revision:actual+1,actualizadoEn:timestamp(),modificadoPorUid:uid,modificadoPorPerfil:actor.perfilId});

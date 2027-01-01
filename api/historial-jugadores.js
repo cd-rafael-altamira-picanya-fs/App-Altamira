@@ -1,3 +1,5 @@
+import {destinoOperacionClub, registrarVisitaClub} from '../server/operaciones-club.js';
+import {CATEGORIAS_TECNICAS} from '../src/trabajo-tecnico.js';
 import {claveArchivoPruebas,leerPaginaArchivo,guardarActasVerificadas,combinarArchivoPremios} from '../server/archivo-actas-ffcv.js';
 import { peticionAdministrativaRetirada } from '../server/modulos-administrativos-retirados.js';
 import {fuenteExternaValida} from '../src/fuentes-escolares.js';
@@ -25,7 +27,7 @@ import {clavesPremiosActa,premiosUnicosDeFicha,esMedallaAutomatica,esMedallaDeTr
 import {partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,separarNombresDorsal,dorsalExactoEnActa,partidoDesdeActaFirmada} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, destinoRegistroSeguro, serviciosRegistroSeguro, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
-import { COLECCION_TECNICA, entornoTecnicoPruebas, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
+import { COLECCION_TECNICA, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
 import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos, fotosGoleadoresPrivadas, fotosCatalogoPlantilla } from '../server/fotos-valenta.js';
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
@@ -111,9 +113,9 @@ async function registrarAuditoriaSeguridad(db, { actorUid = '', actorProfileId =
   });
 }
 
-async function gestionSessionIsCurrent(management) {
+async function gestionSessionIsCurrent(management, db = getFirestore()) {
   if (!management) return false;
-  const snap = await getFirestore().collection('gestion_seguridad').doc('perfiles').get();
+  const snap = await db.collection('gestion_seguridad').doc('perfiles').get();
   const record = snap.data()?.credenciales?.[management.profileId];
   return Boolean(record && record.mustChangePassword === false && (record.sessionVersion || 0) === (management.sessionVersion || 0));
 }
@@ -123,11 +125,15 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
   const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
   if (!token) return { error: 'Inicia sesión con tu cuenta verificada del club.' };
   const decoded = await adminAuth.verifyIdToken(token, true);
+  return autorizarCuentaVerificada(req,decoded,requireManagement);
+}
+
+async function autorizarCuentaVerificada(req, decoded, requireManagement, db) {
   if (decoded.email_verified !== true || !decoded.uid) {
     return { error: 'Necesitas una cuenta del club con el correo verificado.' };
   }
   const management = session(req);
-  if (management && !(await gestionSessionIsCurrent(management))) return { error: 'La sesión individual ha sido revocada. Vuelve a iniciar sesión.' };
+  if (management && !(await gestionSessionIsCurrent(management,db))) return { error: 'La sesión individual ha sido revocada. Vuelve a iniciar sesión.' };
   if (management && (management.uid !== decoded.uid ||
       String(decoded.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com')) {
     return { error: 'La sesión individual de gestión no corresponde a esta cuenta. Vuelve a iniciar sesión.' };
@@ -142,7 +148,7 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
   // comprobación protege también la app histórica con las altas apagadas.
   // El piloto aislado mantiene sus rutas propias, limitadas y verificadas.
   if (!management && !proyectoAltaPruebas(process.env) &&
-      !await permitirRutaClubEnPiloto(getFirestore(),decoded)) {
+      !await permitirRutaClubEnPiloto(db ?? getFirestore(),decoded)) {
     return {error:'Acceso reservado a una cuenta con ficha autorizada del club.'};
   }
   return {
@@ -304,6 +310,32 @@ function cleanEvent(raw, profile) {
   };
 }
 
+async function archivoLigaInterna(db,temporada,categoria) {
+  if(typeof temporada!=='string'||!categoria)return null;
+  const reglas=temporada==='2026/27'?{}:((await db.collection('normativa_liga_interna').doc('temporadas').get()).data()?.reglas||{});
+  if(!esCompeticionFormativa(temporada,categoria,reglas))return null;
+  const id=temporada.replace('/','-')+'_'+categoria;
+  const ref=db.collection('resultados_internos_liga').doc(id);
+  const proyectar=snap=>({ok:true,revision:snap.data()?.revision||0,registros:snap.exists?validarResultadosInternos(snap.data().registros):[]});
+  return {id,ref,proyectar};
+}
+
+async function responderContacto(req,res,db,user) {
+  const op=prepararEdicionFicha(user,req.body);
+  if(op.error)return res.status(op.error==='permiso'?403:400).json({error:op.error==='permiso'?'Acceso reservado a tu ficha de jugador.':'Comprueba los datos de contacto.'});
+  const resultado=await guardarEdicionFicha(db,op,()=>FieldValue.serverTimestamp());
+  if(resultado.estado==='denegado')return res.status(403).json({error:'No puedes modificar esta ficha.'});
+  if(resultado.estado==='nombre_protegido')return res.status(409).json({error:'El nombre de una ficha deportiva vinculada debe corregirlo Directiva.'});
+  if(resultado.estado==='nombre_duplicado')return res.status(409).json({error:'Ya existe una ficha con ese nombre en tu cuenta o se alcanzó el límite.'});
+  if(resultado.estado==='conflicto')return res.status(409).json({error:'La ficha ha cambiado. Vuelve a abrirla antes de guardar.'});
+  return res.status(200).json({ok:true,id:op.id,...resultado});
+}
+
+async function responderVisita(res,db,identity) {
+  const total=await registrarVisitaClub(db,identity);
+  return total===null ? res.status(409).json({error:'No se pudo confirmar la visita.'}) : res.status(200).json({total});
+}
+
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
   if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Solicitud desde un origen no autorizado.'});
@@ -430,11 +462,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,plantilla,categoria:estado.categoria});
     }
 
-    // El jugador recién confirmado usa las mismas vistas de plantilla y
-    // Noticias que el resto del club. Autorizar únicamente estas lecturas
+    // El jugador recién confirmado consulta plantilla, noticias y liga de su equipo.
+    // Autorizar únicamente estas lecturas
     // proyectadas tras verificar los dos vínculos de su ficha en el servidor.
     if(req.method==='GET'&&destinoRegistroSeguro(process.env)?.modo==='real-autorizado'&&
-       ['fichas-club-seguras','avisos-club-seguros'].includes(req.query?.tipo)&&esAltaPendiente(req.query?.perfilId)){
+       ['fichas-club-seguras','avisos-club-seguros','resultados-internos-liga','normativa-liga-interna'].includes(req.query?.tipo)&&esAltaPendiente(req.query?.perfilId)){
       const bearer=String(req.headers.authorization||'');
       if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida.'});
       const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
@@ -442,6 +474,20 @@ export default async function handler(req, res) {
       try{identity=await seguro.auth.verifyIdToken(bearer.slice(7),true);}catch{return res.status(401).json({error:'Sesión inválida.'});}
       const estado=await leerEstadoAlta(seguro.db,identity,req.query.perfilId);
       if(estado.error||estado.estado!=='confirmada')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(['resultados-internos-liga','normativa-liga-interna'].includes(req.query.tipo)){
+        const cat=categoriaEscolar(estado.categoria);
+        if(!destinoOperacionClub(process.env,req.query.tipo)||!cat)
+          return res.status(403).json({error:'Consulta reservada al equipo de la ficha.'});
+        if(req.query.tipo==='normativa-liga-interna'){
+          const reglas=(await seguro.db.collection('normativa_liga_interna').doc('temporadas').get()).data()?.reglas||{};
+          const propias=Object.fromEntries(Object.entries(reglas).filter(([,valor])=>valor?.[cat]).map(([t,valor])=>[t,{[cat]:valor[cat]}]));
+          return res.status(200).json({ok:true,reglas:propias});
+        }
+        if(categoriaEscolar(req.query.categoria)!==cat)return res.status(403).json({error:'Consulta reservada al equipo de la ficha.'});
+        const archivo=await archivoLigaInterna(seguro.db,req.query.temporada,cat);
+        if(!archivo)return res.status(400).json({error:'Competición formativa no configurada.'});
+        return res.status(200).json(archivo.proyectar(await archivo.ref.get()));
+      }
       if(req.query.tipo==='avisos-club-seguros'){
         const r=await leerEspacioJugador(seguro.db,identity,req.query.perfilId,'avisos');
         return r.error?res.status(403).json({error:'Noticias no autorizadas.'}):res.status(200).json({ok:true,avisos:r.filas});
@@ -451,10 +497,35 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,alcance:'equipo',plantilla:resultado.plantilla,perfiles:resultado.perfiles,cobertura:resultado.cobertura||null});
     }
 
-    // En el piloto real, las cuentas recién creadas solo tienen acceso a
-    // registrar sus propias fichas y consultarlas en mis-perfiles (arriba).
-    // Las rutas con identidad de gestión o jugador histórico siguen aplicando
-    // sus comprobaciones particulares. El registro real sigue desactivado.
+    // Las acciones personales terminan aquí. Una ficha de alta reciente solo
+    // accede tras acreditar en el servidor sus dos vínculos con la plantilla.
+    if (req.method==='POST' && ['visita-global','editar-ficha-personal-segura'].includes(req.body?.action)) {
+      const destino=destinoOperacionClub(process.env,req.body.action);
+      if(!destino || req.query?.tipo)return res.status(403).json({error:'Operación no disponible en este entorno.'});
+      const {auth,db}=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      const bearer=String(req.headers.authorization||'');
+      if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida.'});
+      let identity;
+      try{identity=await auth.verifyIdToken(bearer.slice(7),true);}
+      catch{return res.status(401).json({error:'Sesión inválida.'});}
+      if(!identity.uid||identity.email_verified!==true)return res.status(403).json({error:'Cuenta no verificada.'});
+      let user;
+      if(destino==='club' && esAltaPendiente(req.body.perfilId) && String(identity.email||'').trim().toLowerCase()!=='texterdgc@gmail.com'){
+        const estado=await leerEstadoAlta(db,identity,req.body.perfilId);
+        if(estado.estado!=='confirmada')return res.status(403).json({error:'Ficha no autorizada.'});
+        user={uid:identity.uid};
+      }else{
+        // La cuenta compartida necesita su sesión individual y la de jugador
+        // debe acreditar pertenencia al club. Utilizar la misma instancia de BD.
+        user=await autorizarCuentaVerificada(req,identity,false,db);
+        if(user.error)return res.status(403).json({error:user.error});
+      }
+      if(req.body.action==='visita-global')return await responderVisita(res,db,identity);
+      return await responderContacto(req,res,db,user);
+    }
+
+    // Las rutas históricas mantienen la barrera de pertenencia al club.
+    // Una solicitud de alta por sí sola no concede acceso a estas rutas.
     if (destinoRegistroSeguro(process.env)?.modo === 'real-autorizado') {
       const bearer=String(req.headers.authorization);
       if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión inválida.'});
@@ -466,35 +537,10 @@ export default async function handler(req, res) {
     }
 
     const { auth, db } = services();
-    if (req.method === 'POST' && req.body?.action === 'visita-global') {
-      if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Entorno no aislado'});
-      const token=String(req.headers.authorization||'');
-      if(!token.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida'});
-      let identity;
-      try { identity=await auth.verifyIdToken(token.slice(7)); } catch { return res.status(401).json({error:'Sesión inválida'}); }
-      if(!identity.uid||!identity.email_verified||!identity.auth_time)return res.status(403).json({error:'Sesión no verificada'});
-      const ref=db.collection('estadisticas_app').doc('visitas_pruebas');
-      const key=createHash('sha256').update(identity.uid).digest('hex');
-      const marker=ref.collection('sesiones').doc(key);
-      const total=await db.runTransaction(async tx=>{
-        const [count,last]=await Promise.all([tx.get(ref),tx.get(marker)]);
-        const n=Number(count.data()?.total||0);
-        if(Number(last.data()?.authTime||0)>=identity.auth_time)return n;
-        tx.set(marker,{authTime:identity.auth_time});
-        tx.set(ref,{total:n+1},{merge:true});
-        return n+1;
-      });
-      return res.status(200).json({total});
-    }
-
-
-
-
-    // Archivo técnico: nuevas escrituras exclusivamente en el Firebase de pruebas.
-    // No usa archivos públicos, almacenamiento privado del navegador ni otra función Vercel.
+    // El archivo técnico solo está disponible para los perfiles de gestión.
     if (req.query?.tipo === 'trabajo-tecnico') {
       if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método no permitido.'});
-      if(!entornoTecnicoPruebas(process.env))return res.status(403).json({error:'El archivo compartido requiere el Firebase aislado de pruebas. No se ha modificado ningún dato.'});
+      if(!destinoOperacionClub(process.env,'trabajo-tecnico'))return res.status(403).json({error:'Acceso no disponible en este entorno.'});
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Acceso reservado a gestión y cuerpo técnico.'});
       const {categoria,clase}=req.query;
@@ -526,11 +572,11 @@ export default async function handler(req, res) {
     }
 
     if (req.query?.tipo === 'cuaderno-entrenador' && ['GET','POST'].includes(req.method)) {
-      if(req.method==='POST'&&!entornoTecnicoPruebas(process.env))return res.status(403).json({error:'El guardado del cuaderno está limitado al Firebase de pruebas.'});
+      if(req.method==='POST'&&!destinoOperacionClub(process.env,'cuaderno-entrenador'))return res.status(403).json({error:'Acceso no disponible en este entorno.'});
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Acceso reservado al cuerpo técnico.'});
       const categoria = req.query.categoria;
-      if (typeof categoria !== 'string' || !categoria.trim() || categoria.length > 100) return res.status(400).json({error:'Categoría no válida.'});
+      if (!CATEGORIAS_TECNICAS.includes(categoria)) return res.status(400).json({error:'Categoría no válida.'});
       const ref = db.collection('cuadernos_entrenador').doc(createHash('sha256').update(categoria).digest('hex'));
       if (req.method === 'GET') {
         const snap = await ref.get();
@@ -548,7 +594,7 @@ export default async function handler(req, res) {
       const saved = await db.runTransaction(async tx=>{
         const current = await tx.get(ref);
         if ((current.get('revision') || 0)!==revision) return false;
-        tx.set(ref,{categoria,registro,revision:revision+1,actualizadoPor:user.uid,actualizadoEn:FieldValue.serverTimestamp()});
+        tx.set(ref,{categoria,registro,revision:revision+1,actualizadoPor:user.uid,actualizadoEn:FieldValue.serverTimestamp()},{mergeFields:['categoria','registro','revision','actualizadoPor','actualizadoEn']});
         return true;
       });
       return saved ? res.status(200).json({ok:true,revision:revision+1}) : res.status(409).json({error:'Otro entrenador ha guardado cambios. Descarga tu informe y vuelve a abrir la categoría.'});
@@ -594,23 +640,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,...resultado});
     }
 
-    // Edición de datos de contacto de la ficha propia: solo en el piloto aislado.
-    if(req.method==='POST'&&req.body?.action==='editar-ficha-personal-segura'){
-      if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'Edición reservada al Firebase aislado.'});
-      const user=await authorizeAttendance(req,auth);
-      const op=prepararEdicionFicha(user,req.body);
-      if(op.error)return res.status(op.error==='permiso'?403:400).json({error:op.error==='permiso'?'Acceso reservado a tu ficha de jugador.':'Comprueba los datos de contacto.'});
-      const resultado=await guardarEdicionFicha(db,op,()=>FieldValue.serverTimestamp());
-      if(resultado.estado==='denegado')return res.status(403).json({error:'No puedes modificar esta ficha.'});
-      if(resultado.estado==='nombre_protegido')return res.status(409).json({error:'El nombre de una ficha deportiva vinculada debe corregirlo Directiva.'});
-      if(resultado.estado==='nombre_duplicado')return res.status(409).json({error:'Ya existe una ficha con ese nombre en tu cuenta o se alcanzó el límite.'});
-      if(resultado.estado==='conflicto')return res.status(409).json({error:'La ficha ha cambiado. Vuelve a abrirla antes de guardar.'});
-      return res.status(200).json({ok:true,id:op.id,...resultado});
-    }
-
-    // Escrituras piloto de Noticias sin activar correos ni modificar producción.
+    // Noticias internas. Este flujo no envía correos.
     if (req.method==='POST' && req.body?.action==='guardar-aviso-club-seguro') {
-      if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Escritura reservada al Firebase aislado.'});
+      if (!destinoOperacionClub(process.env,'guardar-aviso-club-seguro')) return res.status(403).json({error:'Publicación no disponible en este entorno.'});
       const user=await authorizeAttendance(req,auth,true);
       const op=prepararEscrituraAviso(user,req.body);
       if(op.error) return res.status(op.error==='permiso'?403:400).json({error:op.error==='permiso'?'Solo gestión autorizada puede publicar avisos.':'Revisa título, mensaje y categoría.'});
@@ -619,14 +651,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,id:resultado.id,estado:resultado.estado,correoEnviado:false});
     }
 
-    // Lectura privada de noticias: fase piloto exclusivamente en el Firebase aislado.
+    // Noticias privadas filtradas por vínculo o perfil de gestión.
     if (req.method==='GET' && req.query?.tipo==='avisos-club-seguros') {
-      if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Consulta piloto reservada al entorno aislado.'});
+      if (!destinoOperacionClub(process.env,'avisos-club-seguros')) return res.status(403).json({error:'Consulta no disponible en este entorno.'});
       const user=await authorizeAttendance(req,auth);
       const alcance=await alcanceLecturaAvisos(db,user,req.query?.perfilId);
       if (!alcance) return res.status(403).json({error:'Noticias reservadas a fichas vinculadas y gestión autorizada.'});
-      const snap=await db.collection('avisos').orderBy('createdAt','desc').limit(8).get();
-      const avisos=proyectarAvisosClub(snap.docs.map(d=>({...d.data(),id:d.id})),alcance);
+      const snap=await db.collection('avisos').orderBy('createdAt','desc').limit(alcance.gestion?8:50).get();
+      const avisos=proyectarAvisosClub(snap.docs.map(d=>({...d.data(),id:d.id})),alcance).slice(0,8);
       return res.status(200).json({ok:true,avisos});
     }
 
@@ -3020,7 +3052,7 @@ export default async function handler(req, res) {
     // Configuración explícita por temporada: 2026/27 permanece fijada; las siguientes requieren confirmación de Directiva.
     if(req.query?.tipo==='normativa-liga-interna'){
       if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método no permitido.'});
-      if(!entornoTecnicoPruebas(process.env))return res.status(403).json({error:'Configuración habilitada únicamente en pruebas.'});
+      if(!destinoOperacionClub(process.env,'normativa-liga-interna'))return res.status(403).json({error:'Acceso no disponible en este entorno.'});
       const escritura=req.method==='POST',user=await authorizeAttendance(req,auth,escritura);
       if(user.error||(escritura?user.management?.profileId!=='directiva':!await perteneceClubPremios(db,user)))return res.status(403).json({error:'Solo Directiva puede modificar la normativa; consulta reservada a miembros vinculados.'});
       const ref=db.collection('normativa_liga_interna').doc('temporadas');
@@ -3041,17 +3073,16 @@ export default async function handler(req, res) {
       return resultado?res.status(200).json(resultado):res.status(409).json({error:'La configuración cambió; vuelve a consultar antes de guardar.'});
     }
 
-    // Archivo interno separado de los marcadores y actas FFCV. Solo Firebase aislado de pruebas.
+    // Archivo interno separado de los marcadores y actas FFCV.
     if(req.query?.tipo==='resultados-internos-liga'){
       if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método no permitido.'});
-      if(!entornoTecnicoPruebas(process.env))return res.status(403).json({error:'Archivo interno disponible únicamente en el entorno aislado de pruebas.'});
+      if(!destinoOperacionClub(process.env,'resultados-internos-liga'))return res.status(403).json({error:'Acceso no disponible en este entorno.'});
       const escritura=req.method==='POST',user=await authorizeAttendance(req,auth,escritura);
       if(user.error||(!escritura&&!await perteneceClubPremios(db,user))||(escritura&&!esGestionCompartida(user.management?.profileId)))return res.status(403).json({error:'Acceso reservado a miembros vinculados; solo gestión y entrenadores pueden editar.'});
       const temporada=String(req.query.temporada||''),categoria=categoriaEscolar(req.query.categoria);
-      const reglas=temporada==='2026/27'?{}:((await db.collection('normativa_liga_interna').doc('temporadas').get()).data()?.reglas||{});
-      if(!esCompeticionFormativa(temporada,categoria,reglas))return res.status(400).json({error:'No existe una configuración formativa para esta temporada y categoría.'});
-      const id=temporada.replace('/','-')+'_'+categoria,ref=db.collection('resultados_internos_liga').doc(id);
-      const proyectar=snap=>({ok:true,revision:snap.data()?.revision||0,registros:snap.exists?validarResultadosInternos(snap.data().registros):[]});
+      const archivo=await archivoLigaInterna(db,temporada,categoria);
+      if(!archivo)return res.status(400).json({error:'No existe una configuración formativa para esta temporada y categoría.'});
+      const {id,ref,proyectar}=archivo;
       if(!escritura)return res.status(200).json(proyectar(await ref.get()));
       let nuevos;
       try{nuevos=validarResultadosInternos(req.body?.resultados);if(nuevos.some(f=>!fuenteExternaValida(f,categoria,temporada)))throw Error('Resultado externo no coincide con la fuente registrada o con esta categoría.');}catch(e){return res.status(400).json({error:e.message});}
