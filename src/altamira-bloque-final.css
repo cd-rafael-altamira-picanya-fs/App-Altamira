@@ -108,16 +108,91 @@ html[data-altamira-movimiento="true"] *,html[data-altamira-movimiento="true"] *:
   }
 }
 
-/* Liga: selector compacto de cinco categorías (3 + 2), solo en pantallas estrechas. */
+/* En móvil, el botón de retorno y el contenido comparten una única separación. */
+@media screen and (max-width: 719px) {
+  #root .navegacion-retorno {
+    padding-bottom: 0 !important;
+  }
+  #root .navegacion-retorno ~ main.altamira-tema-corporativo {
+    padding-top: 10px;
+  }
+  #root .navegacion-retorno ~ main.altamira-tema-corporativo > div > .section-header:first-child,
+  #root .navegacion-retorno ~ main.altamira-tema-corporativo > .premios-navegacion > .section-header,
+  #root .navegacion-retorno ~ main.altamira-tema-corporativo > .altamira-patrocinio-v2 > .section-header {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  #root main.altamira-tema-corporativo[data-vista-altamira="plantilla"] > div > section + .section-header,
+  #root main.altamira-tema-corporativo[data-vista-altamira="partidos"] > div > div > .section-header:first-child {
+    margin-top: 10px !important;
+    padding-top: 0 !important;
+  }
+
+  /* Las cuadrículas ya separan sus elementos mediante gap. */
+  #root main.altamira-tema-corporativo > .altamira-patrocinio-v2 {
+    row-gap: 10px;
+  }
+  #root main.altamira-tema-corporativo > .altamira-patrocinio-v2 > .altamira-panel-colaboradores,
+  #root main.altamira-tema-corporativo > .altamira-patrocinio-v2 > .section-header.club-themed-header,
+  #root .directiva-panel-unificado > .directiva-grupo {
+    margin-bottom: 0 !important;
+  }
+
+  /* Normativa cerrada: centrar el texto y conservar el área táctil del resumen. */
+  #root main[data-vista-altamira="liga"] > div > .category-bar + details.card:not([open]) {
+    padding-block: 4px !important;
+    row-gap: 0 !important;
+  }
+  #root main[data-vista-altamira="liga"] > div > .category-bar + details.card:not([open]) > summary {
+    box-sizing: border-box;
+    padding-block: 10px;
+    line-height: 1.4;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  #root .navegacion-retorno {
+    padding-inline: 10px !important;
+  }
+}
+
+@media screen {
+  /* Mantener la acción en su propia línea incluso cuando el mensaje ocupa varias. */
+  #root main:is([data-vista-altamira="plantilla"], [data-vista-altamira="perfil"]) > section.card[role="status"],
+  #root main[data-vista-altamira="avisos"] > div > .card[role="status"] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+  #root main[data-vista-altamira="avisos"] .altamira-modulo-controles > label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  #root main[data-vista-altamira="avisos"] > div > section.card > button.subtab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  #root main[data-vista-altamira="avisos"] > div > section.card > button.subtab + form {
+    margin-top: 10px;
+  }
+}
+
+/* Liga y Partidos: selector compacto de cinco categorías (3 + 2), solo en pantallas estrechas. */
 @media screen and (max-width: 640px) {
-  html body #root main.altamira-tema-corporativo[data-vista-altamira="liga"] .category-bar.section-switcher:has(> button.category-pill:nth-child(5):last-child) {
+  html body #root main.altamira-tema-corporativo:is([data-vista-altamira="liga"], [data-vista-altamira="partidos"]) .category-bar.section-switcher:not(.calendario-filtros-grid):has(> button.category-pill:nth-child(5):last-child) {
     display: grid !important;
     grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     grid-auto-rows: minmax(44px, auto);
     gap: 5px !important;
     padding: 5px !important;
   }
-  html body #root main.altamira-tema-corporativo[data-vista-altamira="liga"] .category-bar.section-switcher:has(> button.category-pill:nth-child(5):last-child) > button.category-pill {
+  html body #root main.altamira-tema-corporativo:is([data-vista-altamira="liga"], [data-vista-altamira="partidos"]) .category-bar.section-switcher:not(.calendario-filtros-grid):has(> button.category-pill:nth-child(5):last-child) > button.category-pill {
     grid-column: span 2;
     display: flex !important;
     flex-direction: row !important;
@@ -135,10 +210,10 @@ html[data-altamira-movimiento="true"] *,html[data-altamira-movimiento="true"] *:
     line-height: 1.2 !important;
     white-space: normal !important;
   }
-  html body #root main.altamira-tema-corporativo[data-vista-altamira="liga"] .category-bar.section-switcher:has(> button.category-pill:nth-child(5):last-child) > button.category-pill:nth-child(n+4) {
+  html body #root main.altamira-tema-corporativo:is([data-vista-altamira="liga"], [data-vista-altamira="partidos"]) .category-bar.section-switcher:not(.calendario-filtros-grid):has(> button.category-pill:nth-child(5):last-child) > button.category-pill:nth-child(n+4) {
     grid-column: span 3;
   }
-  html body #root main.altamira-tema-corporativo[data-vista-altamira="liga"] .category-bar.section-switcher > button.category-pill :is(.signo-mujer, .signo-hombre, .valenta-symbol) {
+  html body #root main.altamira-tema-corporativo:is([data-vista-altamira="liga"], [data-vista-altamira="partidos"]) .category-bar.section-switcher:not(.calendario-filtros-grid) > button.category-pill :is(.signo-mujer, .signo-hombre, .valenta-symbol) {
     flex: 0 0 auto !important;
     font-size: 1em !important;
     line-height: 1.2 !important;
