@@ -1,3 +1,4 @@
+import {esEntrenoAnterior} from '../src/horarios-entrenamientos.js';
 import {destinoOperacionClub, registrarVisitaClub} from '../server/operaciones-club.js';
 import {CATEGORIAS_TECNICAS} from '../src/trabajo-tecnico.js';
 import {claveArchivoPruebas,leerPaginaArchivo,guardarActasVerificadas,combinarArchivoPremios} from '../server/archivo-actas-ffcv.js';
@@ -3781,7 +3782,7 @@ export default async function handler(req, res) {
             const titulo = String(raw?.titulo || '').trim().slice(0, 160);
             const fecha = String(raw?.fecha || '').trim();
             const hora = String(raw?.hora || '').trim();
-            if (!idOriginal || !['partido', 'entrenamiento', 'evento'].includes(tipo) ||
+            if (!idOriginal || esEntrenoAnterior(tipo,idOriginal) || !['partido', 'entrenamiento', 'evento'].includes(tipo) ||
                 !titulo || !fechaHoraRecordatorioMadrid(fecha, hora)) continue;
             const id = createHash('sha256').update(tipo + ':' + idOriginal).digest('hex');
             if (idsProcesados.has(id)) { duplicadas++; continue; }
@@ -3829,6 +3830,7 @@ export default async function handler(req, res) {
       const previstos = [];
       for (const doc of snap.docs) {
         const actividad = doc.data();
+        if (esEntrenoAnterior(actividad.tipo,actividad.actividadId)) continue;
         const inicio = fechaHoraRecordatorioMadrid(actividad.fecha, actividad.hora);
         if (!inicio || inicio.getTime() < ahora || inicio.getTime() > ahora + 48 * 60 * 60 * 1000) continue;
         for (const anticipacion of [24, 2]) {
@@ -3905,6 +3907,7 @@ export default async function handler(req, res) {
       const candidatos = [];
       for (const doc of snap.docs) {
         const actividad = doc.data();
+        if (esEntrenoAnterior(actividad.tipo,actividad.actividadId)) continue;
         const inicio = fechaHoraRecordatorioMadrid(actividad.fecha, actividad.hora);
         if (!inicio || inicio.getTime() <= ahora) continue;
         for (const anticipacion of [24, 2]) {

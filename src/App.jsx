@@ -1,3 +1,4 @@
+import {ENTRENOS, diasEntrenamiento, entrenamientosDelClub, fechaLocalEntreno} from './horarios-entrenamientos.js';
 import { ESCUDO_CLUB } from './escudo-club.js';
 import {peticionArchivoLiga,recuperarArchivoClub,leerArchivoLiga,restaurarArchivoLiga,confirmarArchivoLiga,textoArchivoLiga,partidoDelClub,evidenciaArchivo,marcadorArchivo} from './archivo-actas-ffcv.js';
 import { crearConsultaCompartida } from './consulta-compartida.js';
@@ -6371,6 +6372,11 @@ const DEMO_AVISOS = [
 
 const PABELLONES = [
   {
+    nombre: 'Colegio Baladre',
+    zona: COORDENADAS_PABELLONES_FFCV['colegio baladre'],
+    mapa: construirUrlGoogleMapsPartido('Colegio Baladre')
+  },
+  {
     nombre: 'Pabellón Municipal de Picanya',
     zona: 'Picanya · Sede principal',
     mapa: 'https://www.google.com/maps/search/?api=1&query=39.445978,-0.442227'
@@ -6382,64 +6388,24 @@ const PABELLONES = [
   }
 ];
 
-const ENTRENOS = [
-  {
-    sede: 'Polideportivo',
-    grupos: [
-      {
-        dias: 'Martes y jueves',
-        sesiones: [
-          { horario: '17:30 - 18:30', categoria: 'Pre-benjamín' },
-          { horario: '17:30 - 18:45', categoria: 'Benjamín' },
-          { horario: '17:30 - 19:00', categoria: 'Alevín' }
-        ]
-      }
-    ]
-  },
-  {
-    sede: 'Polideportivo · Pista semicubierta',
-    grupos: [
-      {
-        dias: 'Lunes',
-        sesiones: [
-          { horario: '18:00 - 19:30', categoria: 'Cadete' },
-          { horario: '19:30 - 21:00', categoria: 'Juvenil' }
-        ]
-      },
-      {
-        dias: 'Miércoles',
-        sesiones: [
-          { horario: '18:00 - 19:30', categoria: 'Cadete' },
-          { horario: '19:30 - 21:00', categoria: 'Juvenil' }
-        ]
-      },
-      {
-        dias: 'Martes y jueves',
-        sesiones: [
-          { horario: '20:00 - 21:30', categoria: 'Senior Femenino' }
-        ]
-      }
-    ]
-  }
-];
-const ENTRENOS_VISUALES = [{
-  sede: 'Polideportivo de Picanya',
-  grupos: [
-    { dias: 'Lunes y miércoles', sesiones: ENTRENOS[1].grupos[0].sesiones.map(x => ({...x, pista:'Pista semicubierta'})) },
-    { dias: 'Martes y jueves', sesiones: [...ENTRENOS[0].grupos[0].sesiones.map(x => ({...x, pista:'Pista semicubierta'})), ...ENTRENOS[1].grupos[2].sesiones.map(x => ({...x, pista:'Pista semicubierta'}))] }
-  ]
-}];
 function HorariosEntrenamientosUnificados() {
-  return <div style={{background:'#11294b',border:'1px solid #caaa35',borderRadius:16,padding:14,color:'#fff'}}>
-    {ENTRENOS_VISUALES.map(sede => <div key={sede.sede}>
-      <div style={{fontWeight:800,color:'#f4d36a',marginBottom:12}}>{sede.sede}</div>
-      {sede.grupos.map(grupo => <div key={grupo.dias} style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:10}}>
-        <div style={{fontWeight:800,color:'#f4d36a',marginBottom:8}}>{grupo.dias}</div>
-        {grupo.sesiones.map(sesion => <div key={sesion.categoria} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'6px 0',borderBottom:'1px solid rgba(255,255,255,.1)'}}>
-          <span style={{color:sesion.categoria==='Senior Femenino'?'#f3a8cf':'#fff'}}>{sesion.categoria}{sesion.pista && <small style={{display:'block',color:'#cbd5e1'}}>{sesion.pista}</small>}</span><strong style={{whiteSpace:'nowrap',color:'#fff'}}>{sesion.horario}</strong>
-        </div>)}
-      </div>)}
-    </div>)}
+  return <div style={{display:'grid',gap:12,minWidth:0}}>
+    {ENTRENOS.map(({sede,grupos}) => (
+      <section key={sede} aria-label={sede} style={{background:'#11294b',border:'1px solid #caaa35',borderRadius:16,padding:14,color:'#fff',minWidth:0}}>
+        <h3 style={{fontWeight:800,fontSize:'1.06em',color:'#f4d36a',margin:0}}>{sede}</h3>
+        {grupos.map(({dias,sesiones}) => (
+          <div key={dias.join('-')} style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:10}}>
+            <div style={{fontWeight:800,color:'#f4d36a',marginBottom:4}}>{diasEntrenamiento(dias)}</div>
+            {sesiones.map(({clave,categoria,horario},i) => (
+              <div key={clave} style={{display:'flex',flexWrap:'wrap',alignItems:'baseline',justifyContent:'space-between',gap:'2px 8px',padding:'7px 0',borderTop:i?'1px solid rgba(255,255,255,.1)':'none'}}>
+                <span style={{color:clave==='valenta'?'#f3a8cf':'#fff'}}>{categoria}</span>
+                <strong style={{whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',marginLeft:'auto',color:'#fff'}}>{horario}</strong>
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
+    ))}
   </div>;
 }
 
@@ -8633,39 +8599,14 @@ export default function App() {
         });
       });
 
-      const diasSemana = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
       const fechaFinTemporada = [...(Array.isArray(partidosLista) ? partidosLista : []), ...PARTIDOS_BASE_FFCV]
         .reduce((max, partido) => {
           const fecha = parseFecha(partido?.fecha);
           return fecha && (!max || fecha > max) ? fecha : max;
-        }, '') || `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
-      ENTRENOS.forEach(sede => (sede.grupos || []).forEach(grupo => {
-        const dias = String(grupo.dias || '').toLowerCase().normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '').split(' y ');
-        const indices = dias.map(dia => diasSemana[dia.trim()]).filter(dia => dia !== undefined);
-        (grupo.sesiones || []).forEach(sesion => {
-          const hora = String(sesion.horario || '').split('-')[0].trim();
-          if (!horaValida(hora)) return;
-          const categoria = normalizarCategoria(sesion.categoria).includes('senior') ? 'Valenta' : String(sesion.categoria || '');
-          indices.forEach(dia => {
-            const diferencia = (dia - hoy.getDay() + 7) % 7;
-            const fecha = new Date(hoy);
-            fecha.setDate(fecha.getDate() + diferencia);
-            while (true) {
-              const fechaISO = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
-              if (fechaISO > fechaFinTemporada) break;
-              actividades.push({
-                id: `entreno-${fechaISO}-${normalizarCategoria(categoria)}-${hora}-${normalizarCategoria(sede.sede)}`,
-                tipo: 'entrenamiento', titulo: `Entrenamiento · ${sesion.categoria}`,
-                categoria, fecha: fechaISO, hora, lugar: String(sede.sede || '')
-              });
-              fecha.setDate(fecha.getDate() + 7);
-            }
-          });
-        });
-      }));
+        }, '') || fechaLocalEntreno(hoy);
+      actividades.push(...entrenamientosDelClub(hoy, fechaFinTemporada, entrenamientosCalendarioOverrides));
 
       (eventosClub || []).forEach(evento => {
         const fecha = parseFecha(evento?.fecha);
@@ -8693,7 +8634,7 @@ export default function App() {
     };
     sincronizarAgendaRecordatorios();
     return () => { cancelado = true; };
-  }, [partidosLista, eventosClub, perfil?.gestionProfileId, sesionIniciada]);
+  }, [partidosLista, eventosClub, entrenamientosCalendarioOverrides, perfil?.gestionProfileId, sesionIniciada]);
 
   const cargarPapeleraEventosClub = async () => {
     if (!auth.currentUser) return;
@@ -9019,38 +8960,14 @@ export default function App() {
               urlMapa: String(pt.urlMapa || '')
             });
           });
-          const diasRecordatorios = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
           const hoyRecordatorios = new Date();
           hoyRecordatorios.setHours(0, 0, 0, 0);
           const fechaFinTemporadaRecordatorios = [...(Array.isArray(partidosAcumulados) ? partidosAcumulados : []), ...PARTIDOS_BASE_FFCV]
             .reduce((max, partido) => {
               const fecha = parseFechaRecordatorio(partido?.fecha);
               return fecha && (!max || fecha > max) ? fecha : max;
-            }, '') || `${hoyRecordatorios.getFullYear()}-${String(hoyRecordatorios.getMonth() + 1).padStart(2, '0')}-${String(hoyRecordatorios.getDate()).padStart(2, '0')}`;
-          ENTRENOS.forEach(sede => (sede.grupos || []).forEach(grupo => {
-            const dias = String(grupo.dias || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+y\s+/);
-            const indices = dias.map(dia => diasRecordatorios[dia.trim()]).filter(dia => dia !== undefined);
-            (grupo.sesiones || []).forEach(sesion => {
-              const hora = String(sesion.horario || '').split('-')[0].trim();
-              if (!horaValidaRecordatorio(hora)) return;
-              indices.forEach(dia => {
-                const diferencia = (dia - hoyRecordatorios.getDay() + 7) % 7;
-                const fecha = new Date(hoyRecordatorios);
-                fecha.setDate(fecha.getDate() + diferencia);
-                while (true) {
-                  const fechaISO = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
-                  if (fechaISO > fechaFinTemporadaRecordatorios) break;
-                  actividadesRecordatorios.push({
-                    id: `entreno-${fechaISO}-${normalizarCategoria(sesion.categoria)}-${hora}-${normalizarCategoria(sede.sede)}`,
-                    tipo: 'entrenamiento', titulo: `Entrenamiento · ${sesion.categoria}`,
-                    categoria: String(sesion.categoria || ''), fecha: fechaISO, hora,
-                    lugar: String(sede.sede || '')
-                  });
-                  fecha.setDate(fecha.getDate() + 7);
-                }
-              });
-            });
-          }));
+            }, '') || fechaLocalEntreno(hoyRecordatorios);
+          actividadesRecordatorios.push(...entrenamientosDelClub(hoyRecordatorios, fechaFinTemporadaRecordatorios, entrenamientosCalendarioOverrides));
           (eventosClub || []).forEach(evento => {
             const fecha = parseFechaRecordatorio(evento.fecha);
             const hora = String(evento.hora || '').trim().slice(0, 5);
@@ -9105,7 +9022,7 @@ export default function App() {
     } finally {
       setActualizandoPartidosFfcv(false);
     }
-  }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, clasificacionesPorCategoria]);
+  }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, clasificacionesPorCategoria, eventosClub, entrenamientosCalendarioOverrides, perfil?.gestionProfileId]);
 
 
   const [consultaArchivo,setConsultaArchivo]=useState(null);
@@ -14131,50 +14048,16 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               const eventosCalendario = [...(Array.isArray(eventosClub) ? eventosClub : []),...eventosDeportivosAgenda.filter(e=>calendarioCategoriaFiltro==='todo'||normalizarCategoria(e.categoria)===normalizarCategoria(calendarioCategoriaFiltro))]
                 .map(evento => ({ ...evento, fechaCalendario: parsearFechaCalendario(evento.fecha), tipoAgenda: 'evento', horaAgenda: String(evento.hora || '') }))
                 .filter(evento => evento.fechaCalendario && evento.fechaCalendario >= hoy);
-              const filtroCategoriaEntrenos = normalizarCategoria(calendarioCategoriaFiltro || '');
-              const entrenamientosCalendario = [];
-              const diasSemanaEntrenos = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
-              const coincideCategoriaEntreno = categoriaEntreno => {
-                if (calendarioCategoriaFiltro === 'todo') return true;
-                const categoria = normalizarCategoria(categoriaEntreno || '');
-                if (filtroCategoriaEntrenos.includes('benjamin')) return categoria.includes('benjamin');
-                if (filtroCategoriaEntrenos.includes('alevin')) return categoria.includes('alevin');
-                if (filtroCategoriaEntrenos.includes('juvenil')) return categoria.includes('juvenil');
-                if (filtroCategoriaEntrenos === 'copa valenta') return false;
-                if (filtroCategoriaEntrenos.includes('valenta')) return categoria.includes('seniorfemenino') || categoria.includes('valenta');
-                return false;
-              };
-              const hoyEntrenos = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+              const filtroCategoriaEntrenos = normalizarCategoria(calendarioCategoriaFiltro);
               const fechaFinTemporada = [...(Array.isArray(partidosLista) ? partidosLista : []), ...PARTIDOS_BASE_FFCV]
                 .reduce((max, partido) => {
                   const fecha = parsearFechaCalendario(partido?.fecha);
                   return fecha && (!max || fecha > max) ? fecha : max;
-                }, null) || hoyEntrenos;
-              ENTRENOS.forEach(sede => {
-                (sede.grupos || []).forEach(grupo => {
-                  const dias = String(grupo.dias || '').toLowerCase().replaceAll('é', 'e').split(' y ');
-                  const indicesDias = dias.map(dia => diasSemanaEntrenos[dia.trim()]).filter(dia => dia !== undefined);
-                  (grupo.sesiones || []).forEach(sesion => {
-                    if (!coincideCategoriaEntreno(sesion.categoria)) return;
-                    const horaInicio = String(sesion.horario || '').split('-')[0].trim();
-                    indicesDias.forEach(diaSemana => {
-                      const diferencia = (diaSemana - hoyEntrenos.getDay() + 7) % 7;
-                      const fechaEntreno = new Date(hoyEntrenos);
-                      fechaEntreno.setDate(fechaEntreno.getDate() + diferencia);
-                      while (fechaEntreno <= fechaFinTemporada) {
-                        const fechaISO = `${fechaEntreno.getFullYear()}-${String(fechaEntreno.getMonth() + 1).padStart(2, '0')}-${String(fechaEntreno.getDate()).padStart(2, '0')}`;
-                        const idEntrenamiento = `entreno-${fechaISO}-${normalizarCategoria(sesion.categoria)}-${horaInicio}-${normalizarCategoria(sede.sede)}`;
-                        const ajusteEntrenamiento = entrenamientosCalendarioOverrides[idEntrenamiento];
-                        const fechaAjustada = ajusteEntrenamiento?.fecha ? parsearFechaCalendario(ajusteEntrenamiento.fecha) : null;
-                        const horarioAjustado = String(ajusteEntrenamiento?.horario || sesion.horario);
-                        const horaAjustada = horarioAjustado.split('-')[0].trim();
-                        entrenamientosCalendario.push({ id: idEntrenamiento, tipoAgenda: 'entrenamiento', tipo: 'entrenamiento', titulo: `Entrenamiento · ${sesion.categoria}`, categoria: sesion.categoria, horario: horarioAjustado, hora: horaAjustada, horaAgenda: horaAjustada, lugar: sede.sede, fecha: ajusteEntrenamiento?.fecha || fechaISO, fechaCalendario: fechaAjustada || new Date(fechaEntreno) });
-                        fechaEntreno.setDate(fechaEntreno.getDate() + 7);
-                      }
-                    });
-                  });
-                });
-              });
+                }, null) || hoy;
+              const entrenamientosCalendario = entrenamientosDelClub(hoy, fechaLocalEntreno(fechaFinTemporada), entrenamientosCalendarioOverrides)
+                .filter(item => calendarioCategoriaFiltro === 'todo' || normalizarCategoria(item.categoria) === filtroCategoriaEntrenos)
+                .map(item => ({...item, tipoAgenda:'entrenamiento', horaAgenda:item.hora, fechaCalendario:parsearFechaCalendario(item.fecha)}))
+                .filter(item => item.fechaCalendario && item.fechaCalendario >= hoy);
               const clavesAgendaVistas = new Set();
               const agendaGeneral = [...listaCalendario, ...eventosCalendario, ...entrenamientosCalendario]
                 .filter(item => {
@@ -14215,6 +14098,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 const categoria = String(item.categoria || '').trim();
                 if (!categoria) return 'Club';
                 const normal = categoria.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+                if (normal.includes('prebenjamin')) return 'Preb.';
                 if (normal.includes('benjamin')) return 'Benj.';
                 if (normal.includes('alevin')) return 'Alev.';
                 if (normal.includes('juvenil')) return 'Juv.';
@@ -14493,7 +14377,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   </section>
                   <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Horarios semanales de entrenamientos</div>
-                    <p className="info-card-sub">Horarios generales publicados actualmente en la sección El club.</p>
+                    <p className="info-card-sub">Consulta los días y las horas de cada equipo por sede.</p>
                     <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
                       <HorariosEntrenamientosUnificados />
                     </div>
