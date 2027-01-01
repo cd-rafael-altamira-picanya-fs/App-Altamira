@@ -1,3 +1,4 @@
+import { ESCUDO_CLUB } from './escudo-club.js';
 import ClubDate from './components/ClubDate.jsx';
 import {fechaMadrid} from './fecha-altamira.js';
 import ClubSelect from './components/ClubSelect.jsx';
@@ -90,7 +91,7 @@ export default function InscripcionesPublicas({ esDirectiva=false, onVolver }) {
     <style>{altaPublicaCss}</style>
     <header className="alta-hero" style={estilos.cabecera}>
       <div className="alta-hero-kicker">FÚTBOL SALA · PICANYA</div>
-      <div className="alta-hero-brand"><div><small>FORMA PARTE DEL EQUIPO</small><h2>Tu futuro<br/>empieza <em>aquí.</em></h2></div><img src="/escudo.png" alt="Escudo del Altamira" width="72" height="72"/></div>
+      <div className="alta-hero-brand"><div><small>FORMA PARTE DEL EQUIPO</small><h2>Tu futuro<br/>empieza <em>aquí.</em></h2></div><img src={ESCUDO_CLUB} alt="Escudo del Altamira" width="72" height="72"/></div>
       <p className="alta-hero-motto">Un mismo escudo. Una misma pasión.</p>
       <div className="alta-hero-categories"><span>Benjamín</span><span>Alevín</span><span>Juvenil</span><span>Valenta</span></div>
       <div className="alta-hero-intro"><h3>Formulario de inscripción</h3><p>Solicitud para jugadores y jugadoras. La Directiva revisará tus datos y contactará contigo para continuar el proceso.</p><small>Los campos con * son obligatorios.</small></div>

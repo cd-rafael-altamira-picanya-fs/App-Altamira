@@ -1,3 +1,4 @@
+import { ESCUDO_CLUB } from '../escudo-club.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Home,Bell,Calendar,Trophy,Menu,Shield,Award,Handshake,User,UsersRound,ArrowRight,CheckCircle2,Clock,Navigation,Cake} from 'lucide-react';
 import EscudoOficial from './EscudoOficial.jsx';
@@ -62,7 +63,7 @@ export function PortadaDeportivaAltamira({perfil,partidos,esEquipoClub,normaliza
   return <section className="altamira-portada-deportiva" aria-label="Resumen de inicio">
     <div className="altamira-portada-saludo portada-impacto-saludo">
       <div className="portada-impacto-saludo-texto"><p>{esGestor?'Directiva':esTecnico?'Cuerpo técnico':categoria||'Tu espacio deportivo'}</p><h3>{nombre?'Hola, '+nombre:'Bienvenido al club'}</h3><span>Un escudo. Una familia.</span></div>
-      <div className="portada-impacto-saludo-emblema"><img className="altamira-escudo-circular" src="/escudo.png" alt="" width="96" height="96"/></div>
+      <div className="portada-impacto-saludo-emblema"><img className="altamira-escudo-circular" src={ESCUDO_CLUB} alt="" width="96" height="96"/></div>
     </div>
     {carteles.map((siguiente,i)=>{
   const p=siguiente?.partido;

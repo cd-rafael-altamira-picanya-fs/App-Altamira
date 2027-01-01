@@ -1,10 +1,12 @@
+import { ESCUDO_CLUB } from '../escudo-club.js';
 import React, { useState } from 'react';
 import { candidatosEscudoEquipo } from '../escudos-ffcv.js';
 
 function ImagenEscudo({ fuentes, nombre, size, iniciales }) {
   const [indice,setIndice]=useState(0);
-  const src=fuentes[indice];
-  const propio=src==='/escudo.png';
+  const origen=fuentes[indice];
+  const propio=origen==='/escudo.png'||origen===ESCUDO_CLUB;
+  const src=propio?ESCUDO_CLUB:origen;
   const estilo={width:size,height:size,flexShrink:0,objectFit:'contain',borderRadius:'50%',clipPath:'circle(49.5% at 50% 50%)'};
   const estiloImagen=!propio?{...estilo,backgroundColor:'#ffffff',padding:Math.max(2,Math.round(size*0.12)),boxSizing:'border-box'}:estilo;
   return src

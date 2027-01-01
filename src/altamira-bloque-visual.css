@@ -17,6 +17,8 @@
     clip-path:circle(49.5% at 50% 50%)!important;
     border-radius:50%!important;object-fit:contain!important;background:transparent!important;
   }
+  /* El propio PNG ya incluye el aro del escudo. */
+  html body #root .header-altamira-unificada img.escudo-img{border:0!important;padding:0!important;}
   #root .altamira-escudo-pendiente{color:var(--b1-oro);background:var(--b1-panel);border:1px solid #7695b56b;text-align:center;line-height:1;box-sizing:border-box;}
   /* Una única representación de cada accesso cuando el botón ya tiene icono. */
   html body #root .bottom-nav .nav-btn:has(>svg)::before{content:none!important;display:none!important;}

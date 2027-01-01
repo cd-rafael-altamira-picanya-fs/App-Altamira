@@ -1,3 +1,4 @@
+import { ESCUDO_CLUB } from './escudo-club.js';
 import {peticionArchivoLiga,recuperarArchivoClub,leerArchivoLiga,restaurarArchivoLiga,confirmarArchivoLiga,textoArchivoLiga,partidoDelClub,evidenciaArchivo,marcadorArchivo} from './archivo-actas-ffcv.js';
 import { crearConsultaCompartida } from './consulta-compartida.js';
 const EditorComunicado = React.lazy(() => import('./altamira-comunica/EditorComunicado.jsx'));
@@ -9578,7 +9579,7 @@ export default function App() {
         const prefijo = avisoObj.urgente ? '🚨 URGENTE · ' : '🔔 ';
         const noti = new Notification(`${prefijo}Nuevo aviso del club`, {
           body: 'Abre la aplicación para consultar el aviso del club.',
-          icon: '/escudo.png',
+          icon: ESCUDO_CLUB,
           tag: avisoObj.id || `aviso_${Date.now()}`
         });
         noti.onclick = () => {
@@ -12213,7 +12214,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 }
 `}</style>
           {escudoCargado ? (
-            <img src="/escudo.png" alt={`Escudo ${NOMBRE_CLUB_APP}`} className="escudo-img" onError={() => setEscudoCargado(false)} />
+            <img src={ESCUDO_CLUB} alt={`Escudo ${NOMBRE_CLUB_APP}`} className="escudo-img" onError={() => setEscudoCargado(false)} />
           ) : (
             <div className="badge-escudo">CDRA</div>
           )}
@@ -12309,7 +12310,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 `}</style>
           {escudoCargado ? (
             <img
-              src="/escudo.png"
+              src={ESCUDO_CLUB}
               alt={`Escudo ${NOMBRE_CLUB_APP}`}
               className="escudo-img"
               onError={() => setEscudoCargado(false)}
@@ -12853,7 +12854,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 `}</style>
           {escudoCargado ? (
             <img
-              src="/escudo.png"
+              src={ESCUDO_CLUB}
               alt={`Escudo ${NOMBRE_CLUB_APP}`}
               className="escudo-img"
               onError={() => setEscudoCargado(false)}
@@ -13071,8 +13072,8 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
           )}
 
       {sesionIniciada && claveNacimientoPerfil && nacimientoPerfilActual?.error && <div role="status" className="card">No se pudo comprobar la fecha de nacimiento de tu ficha. <button type="button" className="btn-rsvp" onClick={()=>comprobarFechaNacimientoPendiente(perfil)}>Consultar de nuevo</button></div>}
-      {sesionIniciada && perfil?.gestionProfileId && auth.currentUser && <CumpleanosGestion key={perfil.gestionProfileId} perfil={perfil} usuario={auth.currentUser} mostrarFormulario={tab==='perfil' && perfilSubtab==='mi-perfil'} escudo={escudoCargado ? '/escudo.png' : undefined}/>}
-      {sesionIniciada && perfil?.rol === 'Jugador' && indicadorCumpleanos?.perfilId === String(perfil.id) && indicadorCumpleanos?.authUid === auth.currentUser?.uid && <CumpleanosPersonal uid={String(perfil.id)} nombre={perfil.nombre} foto={perfil.foto} escudo={escudoCargado ? '/escudo.png' : undefined} indicadorPrivado={indicadorCumpleanos} onCambioDia={()=>comprobarFechaNacimientoPendiente(perfil)}/>}
+      {sesionIniciada && perfil?.gestionProfileId && auth.currentUser && <CumpleanosGestion key={perfil.gestionProfileId} perfil={perfil} usuario={auth.currentUser} mostrarFormulario={tab==='perfil' && perfilSubtab==='mi-perfil'} escudo={escudoCargado ? ESCUDO_CLUB : undefined}/>}
+      {sesionIniciada && perfil?.rol === 'Jugador' && indicadorCumpleanos?.perfilId === String(perfil.id) && indicadorCumpleanos?.authUid === auth.currentUser?.uid && <CumpleanosPersonal uid={String(perfil.id)} nombre={perfil.nombre} foto={perfil.foto} escudo={escudoCargado ? ESCUDO_CLUB : undefined} indicadorPrivado={indicadorCumpleanos} onCambioDia={()=>comprobarFechaNacimientoPendiente(perfil)}/>}
       {partidoSeleccionadoDetalle && (
         <RecuperacionErrores><React.Suspense fallback={<IndicadorCarga texto="Cargando acta del partido…" corporativo/>}>
           <PantallaDetallePartidoSeleccionado
@@ -13172,7 +13173,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 `}</style>
         {escudoCargado ? (
           <img
-            src="/escudo.png"
+            src={ESCUDO_CLUB}
             alt={`Escudo ${NOMBRE_CLUB_APP}`}
             className="escudo-img"
             onError={() => setEscudoCargado(false)}
@@ -15916,7 +15917,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </dialog>
 
             <section id="contacto-patrocinio" className="patrocinadores-contacto-final ap-contacto">
-              <img className="ap-escudo-limpio" src="/escudo.png" alt="" decoding="async" />
+              <img className="ap-escudo-limpio" src={ESCUDO_CLUB} alt="" decoding="async" />
               <div>
                 <span className="patrocinadores-etiqueta">¿LO HACEMOS JUNTOS?</span>
                 <h3>Hablemos de cómo colaborar.</h3>
@@ -17386,7 +17387,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       ctx.textAlign='center';
       const texto=(valor,y,tam=32,color='#ffffff')=>{ctx.font='bold '+tam+'px sans-serif';ctx.fillStyle=color;ctx.fillText(String(valor),450,y,810);};
       const cargar=src=>new Promise((resolve,reject)=>{const img=new Image();const limite=setTimeout(()=>{img.onload=null;img.onerror=null;reject(new Error('Tiempo de carga de imagen agotado'));},12000);img.onload=()=>{clearTimeout(limite);resolve(img);};img.onerror=()=>{clearTimeout(limite);reject(new Error('No se pudo cargar la imagen'));};img.src=src;});
-      const escudo=await cargar('/escudo.png');const ladoEscudo=Math.min(escudo.width,escudo.height);ctx.save();ctx.beginPath();ctx.arc(450,195,75,0,Math.PI*2);ctx.clip();ctx.drawImage(escudo,(escudo.width-ladoEscudo)/2,(escudo.height-ladoEscudo)/2,ladoEscudo,ladoEscudo,375,120,150,150);ctx.restore();
+      const escudo=await cargar(ESCUDO_CLUB);const ladoEscudo=Math.min(escudo.width,escudo.height);ctx.save();ctx.beginPath();ctx.arc(450,195,75,0,Math.PI*2);ctx.clip();ctx.drawImage(escudo,(escudo.width-ladoEscudo)/2,(escudo.height-ladoEscudo)/2,ladoEscudo,ladoEscudo,375,120,150,150);ctx.restore();
       texto('C.D. RAFAEL ALTAMIRA PICANYA',75,35,'#f4d36a');
       texto('CARNET DIGITAL DE JUGADOR',310,34,'#f4d36a');
       let foto=null;
@@ -17427,7 +17428,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <div style={{marginTop:6,color:'#f4d36a',fontSize:12}}>Temporada {temporadaCarnet} · hasta {finCarnet}</div>
                       <small style={{display:'block',color:'#dbe7f5'}}>Renovación de temporada automática · alta sujeta a comprobación</small>
                       <div role="status" style={{margin:'8px auto',padding:'5px 10px',borderRadius:8,border:'1px solid '+(estado.altaClub===true?'#86efac':'#f4d36a'),color:estado.altaClub===true?'#86efac':'#f4d36a',fontSize:12,fontWeight:700}}>{estado.cargando?'Comprobando alta…':estado.error?'Alta no verificable':estado.altaClub===true?'● Alta en plantilla confirmada':'● Alta pendiente de confirmar'}</div>
-                      <img src="/escudo.png" alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'cover',borderRadius:'50%',clipPath:'circle(50%)'}} />
+                      <img src={ESCUDO_CLUB} alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'cover',borderRadius:'50%',clipPath:'circle(50%)'}} />
                       <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,margin:'14px 0 8px'}}>
                         <div style={{width:96,height:96,flexShrink:0,border:'2px solid #caaa35',borderRadius:'50%',overflow:'hidden',background:'#193c65',display:'grid',placeItems:'center'}}>
                           {perfil.authUid===uid && auth.currentUser?.uid===uid && fotoCarnet ? <img src={fotoCarnet} alt="Mi fotografía de perfil" width={92} height={92} style={{width:'100%',height:'100%',objectFit:'cover'}} /> : <svg viewBox="0 0 96 96" width="92" height="92" aria-label="Sin fotografía de perfil"><circle cx="48" cy="33" r="17" fill="#8199b7"/><path d="M14 88V80a34 34 0 0 1 68 0v8" fill="#8199b7"/></svg>}
@@ -17642,7 +17643,7 @@ function EscudoAnimadoBienvenida({activo}) {
   const [fallo,setFallo] = React.useState(false);
   const animado = activo && !fallo;
   const repetir = () => { if(animado && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setRepeticion(n=>n+1); };
-  return <img key={repeticion} className="altamira-bienvenida-escudo" src={animado ? '/escudo-animado.svg?v='+repeticion : '/escudo.png'} alt="Escudo del club" width="96" height="96" style={{borderRadius:'50%',objectFit:'contain',cursor:animado?'pointer':undefined}} role={animado?'button':undefined} tabIndex={animado?0:undefined} aria-label={animado?'Escudo del club: repetir animación':undefined} onClick={repetir} onKeyDown={e=>{if(animado&&(e.key==='Enter'||e.key===' ')){e.preventDefault();repetir();}}} onError={animado?()=>setFallo(true):undefined}/>;
+  return <img key={repeticion} className="altamira-bienvenida-escudo" src={animado ? '/escudo-animado.svg?v='+repeticion : ESCUDO_CLUB} alt="Escudo del club" width="96" height="96" style={{borderRadius:'50%',objectFit:'contain',cursor:animado?'pointer':undefined}} role={animado?'button':undefined} tabIndex={animado?0:undefined} aria-label={animado?'Escudo del club: repetir animación':undefined} onClick={repetir} onKeyDown={e=>{if(animado&&(e.key==='Enter'||e.key===' ')){e.preventDefault();repetir();}}} onError={animado?()=>setFallo(true):undefined}/>;
 }
 
 function CabeceraPlantillaCompacta({jugador:j,foto}) {

@@ -1,9 +1,11 @@
-const CACHE_NAME="altamira-fs-cache-v12";
-const BASE=["/manifest.json","/escudo.png"];
+const ESCUDO_CLUB="/escudo.png?v=2a6508965b22";
+const CACHE_NAME="altamira-fs-cache-v13-"+ESCUDO_CLUB.split("=")[1];
+const BASE=["/manifest.json",ESCUDO_CLUB];
 const ESTATICO=/^\/assets\/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf)$/i;
 const esShell=url=>url.pathname==="/"||url.pathname==="/index.html";
 function solicitudCacheable(request,url){
- if(request.method!=="GET"||url.origin!==self.location.origin||url.search||request.headers.has("Authorization"))return false;
+ if(request.method!=="GET"||url.origin!==self.location.origin||request.headers.has("Authorization"))return false;
+ if(url.search)return url.pathname+url.search===ESCUDO_CLUB;
  return ESTATICO.test(url.pathname)&&["script","style","font"].includes(request.destination)||["/manifest.json","/escudo.png"].includes(url.pathname);
 }
 function respuestaCacheable(response){
@@ -42,9 +44,13 @@ self.addEventListener("fetch",event=>{
  if(url.pathname==="/api"||url.pathname.startsWith("/api/"))return;
  if(solicitudCacheable(request,url)){
   event.respondWith((async()=>{
+   // Las pantallas anteriores aún pueden pedir el PNG sin versión.
+   // Resolver ambas rutas con una sola copia, también sin conexión.
+   const recurso=url.pathname==="/escudo.png"&&!url.search
+    ? new Request(new URL(ESCUDO_CLUB,self.location.origin),{credentials:"omit"}) : request;
    let cache;
-   try{cache=await caches.open(CACHE_NAME);const guardado=await cache.match(request);if(guardado)return guardado;}catch{}
-   const r=await fetch(request);if(cache&&respuestaCacheable(r)&&tipoEstaticoCorrecto(url,r)){try{await cache.put(request,r.clone());}catch{}}
+   try{cache=await caches.open(CACHE_NAME);const guardado=await cache.match(recurso);if(guardado)return guardado;}catch{}
+   const r=await fetch(recurso);if(cache&&respuestaCacheable(r)&&tipoEstaticoCorrecto(url,r)){try{await cache.put(recurso,r.clone());}catch{}}
    return r;
   })());return;
  }
