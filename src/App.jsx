@@ -16455,19 +16455,26 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <PanelConvocatoriasClub key={perfil?.gestionProfileId} partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} permiteCelebra={perfil?.gestionProfileId==='directiva'} />
             )}
             {perfilSubtab === 'mi-perfil' && (
-              <div>
+              <div className="altamira-mi-perfil">
+                <style>{`.altamira-mi-perfil .form-box input:not([type=checkbox]):not([type=radio]):not([type=file]), .altamira-mi-perfil .form-box select, .altamira-mi-perfil .form-box textarea {background:#193c65;color:#fff;border:1px solid #8199b7;color-scheme:dark;} .altamira-mi-perfil .form-box input::placeholder,.altamira-mi-perfil .form-box textarea::placeholder{color:#c3d2e4;opacity:1;}`}</style>
                 <AjustesAccesibilidadAltamira/>
-                <DiagnosticoLocalAltamira/>
                 <TarjetaMiPerfil
                   perfil={fotoPrivadaValenta?{...perfil,foto:fotoPrivadaValenta}:perfil}
                   sinDorsalUsuarioActual={sinDorsalUsuarioActual}
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
+                {sesionIniciada && !perfil?.gestionProfileId && <details className="card form-box">
+                  <summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Espacio familias · Vinculación de hijos</summary>
+                  <p>Si tienes varios hijos en el club, solicita a Directiva la revisión individual de cada vínculo familiar.</p>
+                  <p>La verificación de un contacto o una autorización económica no concede acceso a fichas deportivas, asistencia ni documentación.</p>
+                  <small>El selector de hijos permanece deshabilitado hasta que se implanten y comprueben los permisos individuales del servidor.</small>
+                </details>}
                 {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?(fotoPrivadaValenta?{...perfil,foto:fotoPrivadaValenta}:perfil):null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosEstadisticos} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
                 {sesionIniciada && perfil?.rol==='Jugador' && !perfil.gestionProfileId && perfil.authUid && perfil.authUid===auth.currentUser?.uid && <details className="card" style={{padding:14,border:"1px solid #caaa35"}}><summary style={{color:"#f4d36a",fontWeight:800}}>📸 Mi álbum privado</summary><p>Temporada {medallasDatos.temporadaActual||"2026/27"}</p>{(fotoPrivadaValenta||perfil.foto)?<img src={fotoPrivadaValenta||perfil.foto} alt="Mi fotografía de perfil" loading="lazy" decoding="async" style={{width:120,maxWidth:"100%",aspectRatio:'1 / 1',objectFit:'cover',borderRadius:'50%',clipPath:'circle(50%)',display:'block',margin:'12px auto',border:'2px solid #caaa35'}}/>:<p>No hay fotografía personal disponible.</p>}<p>Vista de tu fotografía existente. Las galerías de equipo y nuevas fotografías requieren autorización y almacenamiento privado.</p></details>}
                 <details className="card" style={{padding:14,border:'1px solid #CAAA35'}}>
                   <summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer',padding:'8px 0'}}>Más opciones de mi perfil</summary>
+                <DiagnosticoLocalAltamira/>
                 {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (<details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mi trayectoria y resumen de temporada</summary>
 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosEstadisticos} plantilla={plantilla} />}
                 </details>)}
@@ -16476,12 +16483,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
                 </details>)}
-                {sesionIniciada && !perfil?.gestionProfileId && <details className="card form-box">
-                  <summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Espacio familiar · Vinculación de hijos</summary>
-                  <p>Si tienes varios hijos en el club, solicita a Directiva la revisión individual de cada vínculo familiar.</p>
-                  <p>La verificación de un contacto o una autorización económica no concede acceso a fichas deportivas, asistencia ni documentación.</p>
-                  <small>El selector de hijos permanece deshabilitado hasta que se implanten y comprueben los permisos individuales del servidor.</small>
-                </details>}
+                
                 {sesionIniciada && !perfil?.gestionProfileId && perfil?.authUid && <EquiposFavoritosAltamira key={perfil.authUid} uid={perfil.authUid}/>}
                 <details className="card altamira-privacidad-perfil" style={{padding:14,border:'1px solid rgba(202,170,53,.45)'}}>
                   <summary style={{color:'#f4d36a',fontWeight:800}}>Privacidad y protección de datos</summary>
