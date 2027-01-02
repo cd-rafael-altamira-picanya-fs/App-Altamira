@@ -359,3 +359,45 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="pr
 html body #root main.container.altamira-tema-corporativo :is(section,div):has(> section[aria-label="ADN de campeones"]) > section[aria-label="ADN de campeones"] {margin-block:0 8px!important;}
 html body #root main.container.altamira-tema-corporativo :is(section,div):has(> section[aria-label="ADN de campeones"]) > section[aria-label="ADN de campeones"] + article {margin-block:0 8px!important;}
 }
+
+/* Perfil: cada lista controla la distancia entre sus tarjetas. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil > section.card.form-box,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil > section.card.form-box > .premios-panel-adaptable,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil > section.card.form-box > section.premios-no-print,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] div:has(> .player-row),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .club-themed-header + div:has(.player-row) {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-auto-rows:max-content!important;
+  align-content:start!important;
+  gap:8px!important;
+  margin-block:0!important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil > section.card.form-box > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil > section.card.form-box > .premios-panel-adaptable > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil > section.card.form-box > section.premios-no-print > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] div:has(> .player-row) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .club-themed-header + div:has(.player-row) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .club-themed-header > .section-title {
+  margin-block:0!important;
+  min-width:0;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil > details.card[open] > :not(style,summary,[hidden]) {
+  margin-block:8px 0!important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="perfil"] .altamira-mi-perfil :is(.b3-ajustes,[aria-label="Carnet digital de jugador"],section.card.form-box) button:not([role="switch"],[aria-pressed],[role="dialog"] *,[class*="danger"]) {
+  background:#153252!important;
+  border:1px solid #caaa35!important;
+  border-radius:12px!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  min-height:44px;
+  max-width:100%;
+  box-sizing:border-box;
+  padding:8px 12px;
+  white-space:normal;
+}
+}
