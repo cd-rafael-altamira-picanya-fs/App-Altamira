@@ -265,3 +265,13 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="pl
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="plantilla"] > div:has(> .club-themed-header) > .card button.btn-rsvp,
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="plantilla"] .plantilla-profile-footer > button.btn-primary {background:#153252!important;color:#fff!important;border:1px solid #caaa35!important;border-radius:12px!important;}
 }
+
+/* Liga: 8px exteriores, incluidos retorno y listas anidadas; sin cambios internos. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] {display:grid!important;grid-auto-rows:max-content!important;align-content:start!important;row-gap:8px!important;padding-top:8px!important;padding-bottom:0!important;margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > :not(style), html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > :not(style), html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > section:not(.card):has(> .card) > :not(style) {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher), html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > section:not(.card):has(> .card) {display:grid!important;align-content:start!important;row-gap:8px!important;margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > .navegacion-retorno {margin-block:0!important;padding-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > .section-header {margin-block:0!important;}
+html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="liga"]) footer {margin-top:8px!important;}
+}
