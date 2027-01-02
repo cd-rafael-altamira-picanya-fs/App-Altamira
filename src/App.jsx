@@ -6729,7 +6729,13 @@ export default function App() {
     const hoy = new Date();
     return `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
   });
-  const [categoriaSesionAsistencia, setCategoriaSesionAsistencia] = useState('');
+  const [categoriaSesionAsistencia,setCategoriaSesionAsistencia]=useState(CATEGORIAS_VISIBLES_CLUB[0]);
+  const [fechaHistorialAsistencia,setFechaHistorialAsistencia]=useState('');
+  const [equipoHistorialAsistencia,setEquipoHistorialAsistencia]=useState('');
+  const [verAnteriores,setVerAnteriores]=useState(false);
+  const [limiteAsistencia,setLimiteAsistencia]=useState(3);
+  const [edicionMarca,setEdicionMarca]=useState(null);
+  const [mensajeEdicion,setMensajeEdicion]=useState('');
   const [tituloSesionAsistencia, setTituloSesionAsistencia] = useState('Entrenamiento');
   const [marcasSesionAsistencia, setMarcasSesionAsistencia] = useState({});
   const [busquedaJugadorAsistencia, setBusquedaJugadorAsistenciaState] = useState(() => { try { return sessionStorage.getItem('cdra_busqueda_asistencia') ?? localStorage.getItem('cdra_busqueda_asistencia') ?? ''; } catch { return ''; } });
@@ -7394,6 +7400,8 @@ export default function App() {
     setGuardandoRegistroAsistencia(false);
     setAsistenciasCompartidas({});
     setRegistrosAsistenciaSesiones([]);
+    setMarcasSesionAsistencia({});setEdicionMarca(null);setMensajeEdicion('');setLimiteAsistencia(3);
+    setEquipoHistorialAsistencia('');setFechaHistorialAsistencia('');setBusquedaJugadorAsistencia('');
     setPartidosLista(actual=>actual.map(({asistencia,...partido})=>partido));
     setPartidoSeleccionadoDetalle(null);
   }, [sesionIniciada, perfil?.gestionProfileId, perfil?.authUid, perfil?.correo]);
@@ -8128,16 +8136,23 @@ export default function App() {
   const miIdPerfil = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
   const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
 
-  const jugadoresCategoriaRegistroAsistencia = useMemo(() => (Array.isArray(plantilla) ? plantilla : [])
-    .filter(j => !esRolSinDorsal(j?.rol))
-    .filter(j => String(j?.nombre || '').trim() && String(j?.categoria || '').trim())
-    .sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es') || String(a.categoria || '').localeCompare(String(b.categoria || ''), 'es')),
-  [plantilla]);
+  const jugadoresCategoriaRegistroAsistencia = useMemo(() => {
+    const fichas=new Map();
+    for(const j of [...plantilla,...plantillaCatalogo]){
+      if(!String(j?.nombre||'').trim() || !j.categoria || esRolSinDorsal(j.rol) || j.identidadPendiente) continue;
+      const clave=obtenerClaveUnicaPerfil(j);
+      if(!fichas.has(clave)) fichas.set(clave,j);
+    }
+    return [...fichas.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  },[plantilla,plantillaCatalogo]);
+  const grupoAsistencia = cat => normalizarCategoria(cat)==='copa valenta' ? 'promocion valenta' : normalizarCategoria(cat);
+  const equipoRegistro = jugadoresCategoriaRegistroAsistencia.filter(j=>grupoAsistencia(j.categoria)===grupoAsistencia(categoriaSesionAsistencia));
+  useEffect(()=>{setLimiteAsistencia(3)},[categoriaActiva,partidosSubtab]);
 
   const jugadoresFiltradosRegistroAsistencia = useMemo(() => {
     const termino = String(busquedaJugadorAsistencia || '').trim().toLocaleLowerCase('es')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const porCategoria = categoriaSesionAsistencia ? jugadoresCategoriaRegistroAsistencia.filter(j => { const genero = c => /♀|valenta|\bfemenin[oa]\b|\bfem\b/i.test(String(c || '')) ? '♀' : /♂|\bmasculin[oa]\b|\bmasc\b/i.test(String(c || '')) ? '♂' : ''; const a = genero(j.categoria), b = genero(categoriaSesionAsistencia); return normalizarCategoria(j.categoria) === normalizarCategoria(categoriaSesionAsistencia) && (!a || !b || a === b); }) : jugadoresCategoriaRegistroAsistencia;
+    const porCategoria=jugadoresCategoriaRegistroAsistencia.filter(j=>grupoAsistencia(j.categoria)===grupoAsistencia(categoriaSesionAsistencia));
     if (!termino) return porCategoria;
     return porCategoria.filter(j => String(j.nombre || '')
       .toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(termino));
@@ -8299,7 +8314,7 @@ export default function App() {
     const uidOperacion=auth.currentUser?.uid;
     const vigente=()=>generacion===generacionAsistenciaRef.current&&uidOperacion===auth.currentUser?.uid;
     if (!auth.currentUser) { setErrorRegistroAsistencia('Inicia sesión con una cuenta de gestión.'); return; }
-    const seleccionados = jugadoresCategoriaRegistroAsistencia.filter(j => ['asistio','falto','justificada','retraso'].includes(marcasSesionAsistencia[obtenerClaveUnicaPerfil(j)]));
+    const seleccionados = equipoRegistro.filter(j => ['asistio','falto','justificada','retraso'].includes(marcasSesionAsistencia[obtenerClaveUnicaPerfil(j)]));
     if (!seleccionados.length) { setErrorRegistroAsistencia('Marca quién asistió o faltó antes de guardar.'); return; }
     setGuardandoRegistroAsistencia(true);
     setErrorRegistroAsistencia('');
@@ -8311,9 +8326,9 @@ export default function App() {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           action: 'registrar-asistencia-sesion',
-          sesion: { sessionId, tipo: tipoSesionAsistencia, fecha: fechaSesionAsistencia, categoria: 'Todas', titulo: tituloSesionAsistencia },
+          sesion: { sessionId, tipo: tipoSesionAsistencia, fecha: fechaSesionAsistencia, categoria: categoriaSesionAsistencia, titulo: tituloSesionAsistencia },
           asistencias: seleccionados.map(j => ({
-            perfilId: String(j.id || ''),
+            perfilId: j.soloCatalogo ? '' : String(j.id || ''),
             playerKey: obtenerClaveUnicaPerfil(j),
             nombre: j.nombre,
             categoria: j.categoria,
@@ -8327,6 +8342,7 @@ export default function App() {
       await cargarRegistrosAsistenciaSesiones();
       if(!vigente())return;
       setErrorRegistroAsistencia(`Guardadas ${data.guardadas} marcas de asistencia.`);
+      setMarcasSesionAsistencia(prev=>Object.fromEntries(Object.entries(prev).filter(([key])=>!seleccionados.some(j=>obtenerClaveUnicaPerfil(j)===key))));
     } catch (error) {
       if(!vigente())return;
       setErrorRegistroAsistencia('No se pudo guardar la asistencia.');
@@ -8426,72 +8442,93 @@ export default function App() {
     ventana.focus();
   };
 
-  const renderControlRegistroAsistencia = () => (
-    <div className="card form-box altamira-asistencia-premium" style={{marginTop:12,border:'1px solid rgba(202,170,53,.4)'}}>
-      <div className="info-card-title"><Calendar size={17}/> Registro de asistencia real</div>
-      <p className="info-card-sub">El entrenador o Directiva marca quién acudió y quién faltó. Las respuestas de disponibilidad «Asisto / No asisto» no se cuentan como asistencia real.</p>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 150px),1fr))',gap:9,marginTop:10}}>
+  const editarEstadoGuardado=async registro=>{
+    if(!edicionMarca || edicionMarca.id!==registro.id || !registro.sessionId || guardandoRegistroAsistencia)return;
+    const generacion=generacionAsistenciaRef.current;
+    setGuardandoRegistroAsistencia(true);setMensajeEdicion('');
+    try{
+      const token=await auth.currentUser.getIdToken();
+      if(generacion!==generacionAsistenciaRef.current)return;
+      const {sessionId,tipo,fecha,titulo,playerKey,perfilId,nombre,categoria}=registro;
+      const r=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:JSON.stringify({action:'registrar-asistencia-sesion',
+          sesion:{sessionId,tipo,fecha,titulo,categoria:registro.categoriaSesion||categoria},
+          asistencias:[{playerKey,perfilId,nombre,categoria,estado:edicionMarca.estado}]})});
+      const data=await r.json();
+      if(generacion!==generacionAsistenciaRef.current)return;
+      if(!r.ok||!data.ok)throw Error(data.error||'No se pudo actualizar la marca.');
+      setEdicionMarca(null);setMensajeEdicion('Asistencia actualizada.');
+      await cargarRegistrosAsistenciaSesiones();
+    }catch(error){if(generacion===generacionAsistenciaRef.current)setMensajeEdicion(error.message)}
+    finally{if(generacion===generacionAsistenciaRef.current)setGuardandoRegistroAsistencia(false)}
+  };
+  const renderControlRegistroAsistencia = (disponibilidad=null,anteriores=null) => {
+    const historial=registrosAsistenciaPorSesion.filter(s=>!fechaHistorialAsistencia||s.fecha===fechaHistorialAsistencia)
+      .map(s=>({...s,jugadores:s.jugadores.filter(j=>!equipoHistorialAsistencia||grupoAsistencia(j.categoria)===grupoAsistencia(equipoHistorialAsistencia))}))
+      .filter(s=>s.jugadores.length);
+    return (
+    <div className="asistencia-altamira">
+      <details className="card agenda-gestion">
+        <summary>Registrar asistencia</summary>
+        <div className="asistencia-bloque">
+        <label>Categoría
+          <ClubSelect disabled={guardandoRegistroAsistencia} value={categoriaSesionAsistencia} onChange={e=>{
+            setCategoriaSesionAsistencia(e.target.value);setBusquedaJugadorAsistencia('');setErrorRegistroAsistencia('');
+          }}>
+            {CATEGORIAS_VISIBLES_CLUB.map(cat=><option key={cat} value={cat}>{cat}</option>)}
+          </ClubSelect>
+        </label>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 190px),1fr))',gap:8,marginTop:10}}>
         <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Tipo de sesión
           <ClubSelect value={tipoSesionAsistencia} onChange={e=>{setTipoSesionAsistencia(e.target.value);setTituloSesionAsistencia(e.target.value==='partido'?'Partido':'Entrenamiento');setMarcasSesionAsistencia({});}} style={{width:'100%',padding:10,borderRadius:9}}>
             <option value="entrenamiento">Entrenamiento</option><option value="partido">Partido</option>
           </ClubSelect>
         </label>
         <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Fecha
-          <ClubDate  value={fechaSesionAsistencia} onChange={e=>setFechaSesionAsistencia(e.target.value)} style={{width:'100%',padding:10,borderRadius:9}}/>
+          <ClubDate  value={fechaSesionAsistencia} onChange={e=>{setFechaSesionAsistencia(e.target.value);setMarcasSesionAsistencia({})}} style={{width:'100%',padding:10,borderRadius:9}}/>
         </label>
       </div>
       <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:9}}>Descripción de la sesión
         <input type="text" maxLength={140} value={tituloSesionAsistencia} onChange={e=>setTituloSesionAsistencia(e.target.value)} placeholder={tipoSesionAsistencia==='partido'?'Ej. Partido contra el rival':'Ej. Entrenamiento semanal'} style={{width:'100%',padding:10,borderRadius:9}}/>
       </label>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginTop:13}}>
-        <strong style={{color:'#f4d36a'}}>Jugadores del club · {jugadoresFiltradosRegistroAsistencia.length} de {jugadoresCategoriaRegistroAsistencia.length}</strong>
-        <span className="info-card-sub">Marca el estado de asistencia</span>
-      </div>
-      <div className="info-card-sub" style={{marginTop:10}}>Categoría para registrar asistencia real</div>
-      <div className="category-bar section-switcher" style={{marginTop:6}} aria-label="Filtrar jugadores por categoría">
-        {[...CATEGORIAS_VISIBLES_CLUB, ...Array.from(new Set(jugadoresCategoriaRegistroAsistencia.map(j => String(j.categoria || '').trim()).filter(cat => normalizarCategoria(cat) === 'cadete' && !CATEGORIAS_VISIBLES_CLUB.some(c => normalizarCategoria(c) === 'cadete'))))].map(cat => {
-          const activa = categoriaSesionAsistencia === cat;
-          return <button key={cat} type="button" className={`category-pill ${activa ? 'active' : ''}`} aria-pressed={activa} onClick={() => setCategoriaSesionAsistencia(activa ? '' : cat)}>
-            {String(cat).toLowerCase().includes('valenta') ? (
-              <>
-                <span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span>
-                <span>Valenta</span>
-              </>
-            ) : (
-              <TextoConSignoGenero
-                texto={cat}
-                colorTexto={activa ? '#f4d36a' : '#e2e8f0'}
-                colorMasculino="#93c5fd"
-              />
-            )}
-          </button>;
-        })}
-      </div>
+        <strong>{categoriaSesionAsistencia} · {jugadoresFiltradosRegistroAsistencia.length} de {equipoRegistro.length} jugadores</strong>
+        <small>Se guardan las marcas de esta categoría, incluidos los jugadores ocultos por la búsqueda.</small>
       <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:10}}>
         Buscar jugador por nombre
         <input type="search" value={busquedaJugadorAsistencia} onChange={e=>setBusquedaJugadorAsistencia(e.target.value)} placeholder="Escribe el nombre o apellido…" autoComplete="off" style={{width:'100%',padding:11,borderRadius:9}}/>
       </label>
       {jugadoresFiltradosRegistroAsistencia.length ? (
-        <div style={{display:'grid',gap:7,marginTop:9}}>
+        <div className="asistencia-bloque">
           {jugadoresFiltradosRegistroAsistencia.map(j=>{
             const key=obtenerClaveUnicaPerfil(j);
-            return <div key={key} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(125px, .75fr)',gap:8,alignItems:'center',padding:'8px 10px',borderRadius:9,background:'rgba(255,255,255,.055)'}}>
-              <span style={{color:'#fff',fontWeight:650}}>{j.nombre}<span className="info-card-sub" style={{display:'block'}}>{j.categoria}</span></span>
-              <ClubSelect aria-label={'Asistencia de '+j.nombre} value={marcasSesionAsistencia[key]||''} onChange={e=>setMarcasSesionAsistencia(actual=>({...actual,[key]:e.target.value}))} style={{width:'100%',padding:8,borderRadius:8}}>
-                <option value="">Sin marcar</option><option value="asistio">Asistió</option><option value="falto">Faltó</option><option value="justificada">Ausencia justificada</option><option value="retraso">Llegó tarde</option>
-              </ClubSelect>
+            return <div key={key} className="asistencia-ficha">
+              <div style={{display:'flex',gap:8,alignItems:'center'}}>
+                <AvatarCircular src={j.foto} alt="" letra={j.nombre[0]} tamano={40}/>
+                <strong>{j.dorsal ? '#'+j.dorsal+' · ':''}{j.nombre}</strong>
+              </div>
+              <div className="asistencia-marcas" role="group" aria-label={'Asistencia de '+j.nombre}>
+                {[['asistio','Asistió'],['falto','Faltó'],['justificada','Justificada'],['retraso','Retraso']].map(([estado,texto])=>
+                  <button type="button" key={estado} disabled={guardandoRegistroAsistencia} data-marca={estado}
+                    aria-pressed={marcasSesionAsistencia[key]===estado}
+                    onClick={()=>setMarcasSesionAsistencia(prev=>({...prev,[key]:prev[key]===estado?'':estado}))}>{texto}</button>)}
+              </div>
             </div>;
           })}
         </div>
-      ) : <p className="info-card-sub">{jugadoresCategoriaRegistroAsistencia.length ? 'No hay jugadores que coincidan con la categoría o búsqueda seleccionada.' : 'No hay jugadores asignados a esta categoría.'}</p>}
+        ) : <p>No hay jugadores para esta selección.</p>}
       <div style={{display:'flex',gap:9,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
-        <button type="button" className="btn-primary" disabled={guardandoRegistroAsistencia||!jugadoresCategoriaRegistroAsistencia.length} onClick={guardarRegistroAsistenciaSesion}>{guardandoRegistroAsistencia?'Guardando…':'Guardar asistencia'}</button>
-        <button type="button" className="btn-rsvp" disabled={cargandoRegistrosAsistencia} onClick={cargarRegistrosAsistenciaSesiones}>{cargandoRegistrosAsistencia?'Actualizando…':'Actualizar estadísticas'}</button>
+        <button type="button" className="btn-primary" disabled={guardandoRegistroAsistencia||!equipoRegistro.length} onClick={guardarRegistroAsistenciaSesion}>{guardandoRegistroAsistencia?'Guardando…':'Guardar asistencia'}</button>
       </div>
       {errorRegistroAsistencia && <p className="info-card-sub" role="status" style={{marginTop:8}}>{errorRegistroAsistencia}</p>}
-      <div style={{marginTop:15,borderTop:'1px solid rgba(202,170,53,.25)',paddingTop:12}}>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-          <div className="info-card-title">Estadísticas acumuladas</div>
+        </div>
+      </details>
+      {disponibilidad}
+      <details className="card agenda-gestion">
+        <summary>Estadísticas acumuladas</summary>
+        <div className="asistencia-bloque">
+        <div className="asistencia-marcas">
+        <button type="button" className="btn-rsvp" disabled={cargandoRegistrosAsistencia} onClick={cargarRegistrosAsistenciaSesiones}>{cargandoRegistrosAsistencia?'Actualizando…':'Actualizar estadísticas'}</button>
           <button type="button" className="btn-rsvp" onClick={imprimirInformeColectivoAsistencia} disabled={!resumenEstadisticasAsistencia.jugadores.length} style={{padding:'8px 11px'}}>Imprimir informe colectivo</button>
         </div>
         <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
@@ -8507,31 +8544,52 @@ export default function App() {
             </div>)}
           </div>
         ) : <p className="info-card-sub" style={{marginTop:8}}>Todavía no hay asistencias reales registradas. Las estadísticas comenzarán cuando se guarden las primeras sesiones; no se inventan datos anteriores.</p>}
-        <div style={{marginTop:16,borderTop:'1px solid rgba(202,170,53,.25)',paddingTop:12}}>
-          <div className="info-card-title">Registros guardados · jugadores por sesión</div>
-          {registrosAsistenciaPorSesion.length ? (
-            <div style={{display:'grid',gap:10,marginTop:9}}>
-              {registrosAsistenciaPorSesion.map(sesion => (
+        </div>
+      </details>
+      <details className="card agenda-gestion">
+        <summary>Historial de asistencia</summary>
+        <div className="asistencia-bloque">
+        <label>Fecha<ClubDate value={fechaHistorialAsistencia} onChange={e=>setFechaHistorialAsistencia(e.target.value)}/></label>
+        <label>Categoría<ClubSelect value={equipoHistorialAsistencia} onChange={e=>setEquipoHistorialAsistencia(e.target.value)}>
+          <option value="">Todas</option>
+          {CATEGORIAS_VISIBLES_CLUB.map(cat=><option key={cat} value={cat}>{cat}</option>)}
+        </ClubSelect></label>
+        <button type="button" className="btn-rsvp" onClick={()=>{setFechaHistorialAsistencia('');setEquipoHistorialAsistencia('')}}>Quitar filtros</button>
+        {mensajeEdicion&&<p role="status">{mensajeEdicion}</p>}
+        {historial.length ? (
+          <div className="asistencia-bloque">
+            {historial.map(sesion => (
                 <section key={sesion.sessionId} style={{padding:10,borderRadius:10,background:'rgba(255,255,255,.045)',border:'1px solid rgba(202,170,53,.18)'}}>
                   <div style={{color:'#f4d36a',fontWeight:750}}>{sesion.tipo === 'partido' ? 'Partido' : 'Entrenamiento'} · {sesion.fecha || 'Sin fecha'}</div>
                   <div className="info-card-sub" style={{marginTop:2}}>{sesion.titulo || 'Sesión'}{sesion.categoria ? ' · ' + sesion.categoria : ''}</div>
                   <div style={{display:'grid',gap:7,marginTop:9}}>
                     {sesion.jugadores.map(registro => (
-                      <div key={registro.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto auto',gap:8,alignItems:'center',padding:'7px 8px',borderRadius:8,background:'rgba(255,255,255,.045)'}}>
+                  <div key={registro.id} className="asistencia-ficha">
                         <span style={{color:'#fff',fontWeight:600}}>{registro.nombre || 'Jugador'}<span className="info-card-sub" style={{display:'block'}}>{registro.categoria || ''}</span></span>
                         <span style={{fontSize:12,fontWeight:750,color:({asistio:'#9fe0b0',falto:'#ffaaaa',justificada:'#a8d5ff',retraso:'#f4d36a'})[registro.estado] || '#fff',whiteSpace:'nowrap'}}>{({asistio:'Asistió',falto:'Faltó',justificada:'Justificada',retraso:'Llegó tarde'})[registro.estado] || 'Sin marcar'}</span>
-                        <button type="button" className="btn-rsvp" onClick={() => eliminarRegistroAsistenciaSesion(registro)} style={{padding:'7px 9px',fontSize:12,border:'1px solid #CAAA35',color:'#111111',background:'#f4d36a',fontWeight:800}}>Eliminar</button>
+                    {edicionMarca?.id===registro.id ? <>
+                      <ClubSelect value={edicionMarca.estado} aria-label={'Modificar asistencia de '+registro.nombre} onChange={e=>setEdicionMarca({id:registro.id,estado:e.target.value})}>
+                        <option value="asistio">Asistió</option><option value="falto">Faltó</option><option value="justificada">Ausencia justificada</option><option value="retraso">Llegó tarde</option>
+                      </ClubSelect>
+                      <button type="button" className="btn-primary" disabled={guardandoRegistroAsistencia} onClick={()=>editarEstadoGuardado(registro)}>Guardar cambio</button>
+                      <button type="button" className="btn-rsvp" disabled={guardandoRegistroAsistencia} onClick={()=>setEdicionMarca(null)}>Cancelar</button>
+                    </> : <div className="asistencia-marcas">
+                      <button type="button" className="btn-rsvp" disabled={!registro.sessionId||guardandoRegistroAsistencia} onClick={()=>{setMensajeEdicion('');setEdicionMarca({id:registro.id,estado:registro.estado})}}>Editar</button>
+                        <button type="button" className="btn-danger" disabled={guardandoRegistroAsistencia} onClick={() => eliminarRegistroAsistenciaSesion(registro)} style={{padding:'7px 9px',fontSize:12,border:'1px solid #CAAA35',color:'#111111',background:'#f4d36a',fontWeight:800}}>Eliminar</button>
+                    </div>}
                       </div>
                     ))}
                   </div>
                 </section>
               ))}
             </div>
-          ) : <p className="info-card-sub" style={{marginTop:8}}>Todavía no hay marcas guardadas para mostrar.</p>}
+        ) : <p>Sin registros para esta selección.</p>}
+        {anteriores}
         </div>
-      </div>
+      </details>
     </div>
-  );
+    );
+  };
 
   const agendaCargadaSesion = useRef('');
   const cargarEventosClub = useCallback(async (opciones) => {
@@ -13580,7 +13638,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </div>}
               </div>
             </details>}
-            {partidosSubtab !== 'calendario' && (
+            {!['calendario','asistencia'].includes(partidosSubtab) && (
               <div className="info-card-sub" style={{ marginTop: 8 }}>
                 {partidosSubtab === 'partidos'
                   ? 'Partidos que todavía faltan por jugar.'
@@ -13594,8 +13652,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div className="section-header club-themed-header">
                   <h2 className="section-title"><Calendar size={19} /> Control de asistencia</h2>
                 </div>
-                <div className="info-card-sub">Categoría para consultar disponibilidad de partidos</div>
-                {renderSelectorCategorias()}
+
               </>
             )}
 
@@ -13779,29 +13836,16 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
               if (partidosSubtab === 'asistencia') {
                 if (!sesionIniciada || !['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || ''))) return <div className="card">Acceso reservado a perfiles autorizados.</div>;
-                if (filtrados.length === 0) {
-                  return <div><div className="card empty-state-card">No hay próximos partidos para consultar las respuestas de {String(categoriaActiva || 'esta categoría')}.</div>{renderControlRegistroAsistencia()}</div>;
-                }
-                return (
-                  <div className="control-asistencia-lista" style={{ display: 'grid', gap: 12, marginTop: 12 }}><style>{`@media screen{.control-asistencia-lista{min-width:0;font-variant-numeric:tabular-nums}.control-asistencia-lista article.card{min-width:0;overflow-wrap:break-word}.control-asistencia-lista summary{padding:10px 0;min-height:44px;box-sizing:border-box;cursor:pointer}.control-asistencia-lista .btn-rsvp{min-height:44px}.control-asistencia-lista [role=progressbar]{border:1px solid rgba(255,255,255,.25)}.control-asistencia-lista summary:focus-visible{outline:2px solid #f4d36a;outline-offset:2px}}`}</style>
-                    <div className="info-card-sub">Vista compartida para Directiva y entrenadores. Las respuestas se consultan desde el servidor del club.</div>
-                    {renderControlRegistroAsistencia()}
-                    <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
-                      <button type="button" className="btn-rsvp" onClick={cargarAsistenciasCompartidas} disabled={cargandoAsistenciaCompartida}>
-                        <RefreshCw size={14} /> {cargandoAsistenciaCompartida ? 'Actualizando…' : 'Actualizar respuestas'}
-                      </button>
-                      {errorAsistenciaCompartida && <span role="alert" style={{fontSize:12,color:'#000000',WebkitTextFillColor:'#000000'}}>{errorAsistenciaCompartida}</span>}
-                    </div>
-                    {filtrados.map((pt, idx) => {
-                      // Lectura defensiva: esta vista nunca modifica el partido ni sus respuestas.
-                      const respuestas = (() => {
-                        try {
-                          const datos = pt?.asistencia;
-                          return datos && typeof datos === 'object' ? Object.values(datos) : [];
-                        } catch {
-                          return [];
-                        }
-                      })();
+                const inicioDia=new Date();inicioDia.setHours(0,0,0,0);
+                const encuentroValido=pt=>pt&&!/descansa|descanso/i.test([pt.rival,pt.condicion,pt.resultado].join(' ')) &&
+                  !/cancelad|anulad/i.test([pt.estado,pt.estadoFederativoEspecial,pt.estadoFederativoOriginal].join(' '));
+                const proximos=filtrados.filter(pt=>encuentroValido(pt)&&(!fechaOrdenMarcador(pt)||fechaOrdenMarcador(pt)>=inicioDia.getTime()))
+                  .sort((a,b)=>(fechaOrdenMarcador(a)||Infinity)-(fechaOrdenMarcador(b)||Infinity)||String(a.hora||'').localeCompare(String(b.hora||''),'es',{numeric:true}));
+                const pasados=listaSegura.filter(pt=>encuentroValido(pt)&&fechaOrdenMarcador(pt)>0&&fechaOrdenMarcador(pt)<inicioDia.getTime()
+                  &&(!fechaHistorialAsistencia||fechaLocalEntreno(new Date(fechaOrdenMarcador(pt)))===fechaHistorialAsistencia)
+                  &&(!equipoHistorialAsistencia||grupoAsistencia(pt.categoria)===grupoAsistencia(equipoHistorialAsistencia)))
+                  .sort((a,b)=>fechaOrdenMarcador(b)-fechaOrdenMarcador(a));
+                const tarjetaDisponibilidad=(pt,idx)=>{
                       const validas = Object.entries(pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}).map(([actorKey, respuesta]) => ({ ...respuesta, actorKey, estado: String(respuesta?.estado || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() })).filter(v =>
                         v && typeof v === 'object' &&
                         ['si', 'no'].includes(String(v.estado || '').trim().toLowerCase())
@@ -13809,14 +13853,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       const si = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'si');
                       const no = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'no');
                       const categoriaAsistencia = String(pt.categoria || categoriaActiva).trim();
-                      const generoAsistencia = /♀|valenta|femenina/i.test(categoriaAsistencia) ? '♀' : '♂';
-                      const jugadoresCategoriaAsistencia = plantilla.filter(jugador => {
-                        if (esRolSinDorsal(jugador?.rol) || !String(jugador?.nombre || '').trim()) return false;
-                        const categoriaJugador = String(jugador.categoria || '').trim();
-                        const generoJugador = /♀|valenta|femenina/i.test(categoriaJugador) ? '♀' : '♂';
-                        return normalizarCategoria(categoriaJugador) === normalizarCategoria(normalizarCategoria(categoriaAsistencia)==='copa valenta'?'Promoción Valenta ♀':categoriaAsistencia) &&
-                          generoJugador === generoAsistencia;
-                      });
+                      const jugadoresCategoriaAsistencia=jugadoresCategoriaRegistroAsistencia.filter(j=>grupoAsistencia(j.categoria)===grupoAsistencia(categoriaAsistencia));
                       const normalizarNombreRespuesta = nombre => String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('es').replace(/\s+/g, ' ');
                       const coincideRespuesta = (jugador,respuesta) => {
                         const uid = String(jugador.authUid || jugador.uid || '');
@@ -13831,7 +13868,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       const fecha = String(pt.fecha || 'Fecha pendiente');
                       const rival = String(pt.rival || 'Rival por confirmar');
                       return (
-                        <article key={pt.id || `asistencia-${idx}`} className="card" style={{ padding: 14, borderLeft: '4px solid #CAAA35' }}>
+                        <article key={pt.id || `asistencia-${idx}`} className="asistencia-ficha">
                           <div className="tag"><span className="categoria-jornada">{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
                           <div style={{ color: '#f4d36a', fontWeight: 800, marginTop: 7 }}>{fecha} · {pt.hora || 'Hora pendiente'}</div>
                           <div style={{ color: '#fff', fontWeight: 800, marginTop: 5 }}>{pt.condicion === 'Visitante' && <>{rival} · </>}<span style={{color:'#f4d36a'}}>C.D. Rafael Altamira</span>{pt.condicion !== 'Visitante' && <> · {rival}</>}</div>
@@ -13840,19 +13877,16 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(239,68,68,.16)', color: '#fca5a5', fontWeight: 800, fontSize: 12 }}>No asisten: {no.length}</span>
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(148,163,184,.16)', color: '#cbd5e1', fontWeight: 800, fontSize: 12 }}>{jugadoresCategoriaAsistencia.length ? `Sin respuesta: ${jugadoresSinRespuesta.length} / ${jugadoresCategoriaAsistencia.length}` : 'Sin jugadores en esta categoría'}</span>
                           </div>
-                          <div style={{marginTop:12}}><strong>Disponibilidad prevista: {porcentajeDisponibilidad === null ? 'Sin plantilla' : porcentajeDisponibilidad+' %'}</strong><div role="progressbar" aria-label="Disponibilidad prevista" aria-valuenow={porcentajeDisponibilidad ?? 0} style={{height:10,borderRadius:8,background:'rgba(255,255,255,.15)',overflow:'hidden',marginTop:6}}><div style={{height:'100%',width:(porcentajeDisponibilidad ?? 0)+'%',background:'#86efac'}}/></div><small>No equivale a asistencia real.</small></div>
+                          <details><summary>Consultar respuestas</summary>
+                          <p>Disponibilidad prevista: {porcentajeDisponibilidad===null?'Sin plantilla':porcentajeDisponibilidad+' %'}</p>
                           {totalDisponibilidad>0&&(()=>{
                             const respondidos=totalDisponibilidad-jugadoresSinRespuesta.length;
                             const porcentaje=Math.round(respondidos*100/totalDisponibilidad);
                             const conflictos=jugadoresCategoriaAsistencia.filter(j=>si.some(v=>coincideRespuesta(j,v))&&no.some(v=>coincideRespuesta(j,v))).length;
-                            return <section style={{marginTop:10,padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:10}}>
-                              <strong style={{color:'#f4d36a'}}>Seguimiento automático de respuestas</strong>
-                              <div>{respondidos} de {totalDisponibilidad} jugadores han respondido · {porcentaje} %</div>
-                              <progress aria-label="Respuestas de disponibilidad" max={100} value={porcentaje} style={{width:'100%',accentColor:'#4ade80'}}/>
-                              {jugadoresSinRespuesta.length>0?<p style={{color:'#f4d36a'}}>Pendientes de confirmar: {jugadoresSinRespuesta.length}</p>:<p style={{color:'#86efac'}}>Toda la plantilla ha respondido.</p>}
-                              {conflictos>0&&<p style={{color:'#fca5a5'}}>Revisar respuestas contradictorias: {conflictos}</p>}
-                              <small>Indicador de disponibilidad, no de asistencia real. No envía avisos automáticamente.</small>
-                            </section>;
+                            return <div>
+                              <small>{respondidos} de {totalDisponibilidad} han respondido · {porcentaje} %</small>
+                              {conflictos>0&&<p>Respuestas contradictorias: {conflictos}</p>}
+                            </div>;
                           })()}
                           <details style={{marginTop:10}}><summary>Filtrar respuestas por estado</summary>{[['si','Asisten'],['no','No asisten']].map(([estado,titulo])=><details key={estado}><summary>{titulo}</summary><div>{validas.filter(v=>v.estado===estado).map(v=><div key={v.actorKey}>{v.nombre || 'Perfil sin nombre'}</div>)}</div></details>)}<details><summary>Sin respuesta</summary>{jugadoresSinRespuesta.map((j,i)=><div key={j.id || i}>{j.nombre}</div>)}</details></details>
 
@@ -13874,10 +13908,28 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           ) : (
                             <div className="info-card-sub" style={{ marginTop: 10 }}>Todavía no hay respuestas registradas para este partido.</div>
                           )}
+                          </details>
                         </article>
                       );
-                    })}
-                  </div>
+                };
+                return renderControlRegistroAsistencia(
+                  <details className="card agenda-gestion">
+                    <summary>Disponibilidad de partidos</summary>
+                    <div className="asistencia-bloque control-asistencia-lista">
+                      {renderSelectorCategorias()}
+                      <small>Las respuestas indican disponibilidad. La asistencia real se registra por separado.</small>
+                      <button type="button" className="btn-rsvp" onClick={cargarAsistenciasCompartidas} disabled={cargandoAsistenciaCompartida}>
+                        <RefreshCw size={14} /> {cargandoAsistenciaCompartida ? 'Actualizando…' : 'Actualizar respuestas'}
+                      </button>
+                      {errorAsistenciaCompartida&&<p role="alert">{errorAsistenciaCompartida}</p>}
+                      {proximos.length ? proximos.slice(0,limiteAsistencia).map(tarjetaDisponibilidad) : <p>Sin próximos partidos en esta categoría.</p>}
+                      {proximos.length>limiteAsistencia&&<button type="button" className="btn-rsvp" onClick={()=>setLimiteAsistencia(n=>n+3)}>Ver más ({proximos.length-limiteAsistencia})</button>}
+                      {limiteAsistencia>3&&<button type="button" className="btn-rsvp" onClick={()=>setLimiteAsistencia(3)}>Mostrar solo tres</button>}
+                    </div>
+                  </details>,
+                  <details onToggle={e=>setVerAnteriores(e.currentTarget.open)}><summary>Disponibilidad de partidos anteriores ({pasados.length})</summary>
+                    <div className="asistencia-bloque">{verAnteriores&&pasados.map(tarjetaDisponibilidad)}</div>
+                  </details>
                 );
               }
 

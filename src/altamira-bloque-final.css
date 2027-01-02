@@ -695,3 +695,46 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:ha
   #root .agenda-compacta .agenda-tipos {grid-template-columns:repeat(2,minmax(0,1fr))!important}
  }
 }
+
+@layer altamiraDeportivo {
+ @media screen {
+  #root .asistencia-altamira, #root .asistencia-bloque, #root .asistencia-ficha, #root .asistencia-bloque > label {
+    display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px!important;min-width:0;
+  }
+  #root .asistencia-altamira > details.agenda-gestion {
+    display:block!important;margin:0!important;padding:8px 12px!important;
+  }
+  #root .asistencia-altamira summary {cursor:pointer;overflow-wrap:anywhere;line-height:1.35}
+  #root .asistencia-ficha {
+    padding:10px;border:1px solid #50739a;border-radius:12px 3px;
+    background:#0a2141;overflow-wrap:anywhere;
+  }
+  #root .asistencia-ficha summary {padding-block:8px;color:#ffdc5a!important;font-weight:700}
+  #root .asistencia-bloque > *, #root .asistencia-ficha > * {margin-block:0!important;min-width:0}
+  #root .asistencia-altamira .asistencia-marcas {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  #root .asistencia-marcas button {
+    min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere;
+    padding:6px;border:1px solid #7192b5;border-radius:10px 3px;
+    background:#102f55;color:white;font-size:14px;line-height:1.2;
+  }
+  #root .asistencia-marcas button[data-marca] {
+    font-family:inherit;font-weight:750;font-style:italic;color:white!important;-webkit-text-fill-color:white!important;
+  }
+  #root .asistencia-marcas [data-marca][aria-pressed=true] {
+    border:2px solid #ffdc5a!important;background:#27547f!important;
+  }
+  #root .asistencia-marcas [data-marca][aria-pressed=true]::before {content:'✓ '}
+  #root .asistencia-marcas [data-marca=asistio][aria-pressed=true] {background:#0b674b!important}
+  #root .asistencia-marcas [data-marca=falto][aria-pressed=true] {background:#982538!important}
+  #root .asistencia-altamira :is(input[type=text],input[type=search],.club-select-trigger,.club-date-trigger) {
+    background:#10294a!important;color:white!important;-webkit-text-fill-color:white!important;
+    border:1px solid #dcb342!important;border-radius:10px 3px!important;padding:10px!important;
+    min-width:0;width:100%;max-width:100%;min-height:44px;box-sizing:border-box;overflow-wrap:anywhere;
+  }
+  #root .asistencia-altamira .club-select-trigger {gap:8px!important;padding-right:32px!important;white-space:normal!important}
+  #root .asistencia-altamira input::placeholder {color:#ceddf2!important;-webkit-text-fill-color:#ceddf2!important;opacity:1}
+  #root .asistencia-bloque .btn-primary {width:100%}
+ }
+}
