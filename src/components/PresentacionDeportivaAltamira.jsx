@@ -65,7 +65,6 @@ export function PortadaDeportivaAltamira({perfil,partidos,esEquipoClub,normaliza
       <div className="portada-impacto-saludo-texto"><p>{esGestor?'Directiva':esTecnico?'Cuerpo técnico':categoria||'Tu espacio deportivo'}</p><h3>{nombre?'Hola, '+nombre:'Bienvenido al club'}</h3><span>Un escudo. Una familia.</span></div>
       <div className="portada-impacto-saludo-emblema"><img className="altamira-escudo-circular" src={ESCUDO_CLUB} alt="" width="96" height="96"/></div>
     </div>
-    {bloqueInicio}
     {carteles.map((siguiente,i)=>{
   const p=siguiente?.partido;
   const visitante=String(p?.condicion||'').toLowerCase()==='visitante';
@@ -82,6 +81,7 @@ export function PortadaDeportivaAltamira({perfil,partidos,esEquipoClub,normaliza
       </>}
     </article>;
     })}
+    {bloqueInicio}
     <div className="portada-impacto-accesos"><h3>Accesos rápidos</h3><button type="button" className="altamira-acceso-celebra" aria-label="Abrir Altamira Celebra" onClick={()=>onAbrir('cumpleanos')}><Cake size={24} aria-hidden="true"/><span>Altamira Celebra</span><ArrowRight size={18} aria-hidden="true"/></button><div className="altamira-accesos-rapidos">{accesos.map(([id,texto,Icono])=><button type="button" key={id} onClick={()=>onAbrir(id)}><Icono size={21} aria-hidden="true"/><span>{texto}</span>{id==='avisos'&&avisosSinLeer>0&&<small aria-label={avisosSinLeer+' avisos sin leer'}>{avisosSinLeer}</small>}</button>)}</div></div>
     {ultimo&&<article className="portada-impacto-ultimo">
       <div className="portada-impacto-ultimo-cabecera"><h3>Último resultado</h3><span>{ultimo.p.categoria}</span></div>
