@@ -201,4 +201,9 @@ body:has(.alta-publica-premium) .nav-publica .nav-btn{min-height:44px;padding-bl
 
 html body #root section.alta-publica-premium form.alta-form{display:flex!important;flex-direction:column!important;gap:8px!important;row-gap:8px!important;justify-content:flex-start!important;align-content:start!important;}
 html body #root section.alta-publica-premium form.alta-form > div.alta-bloque,html body #root section.alta-publica-premium form.alta-form > div.alta-progreso,html body #root section.alta-publica-premium form.alta-form > div.alta-envio{margin:0!important;margin-block:0!important;flex:0 0 auto!important;min-height:0!important;border:1px solid #caaa35!important;padding:12px!important;}
+
+/* Separación única de 8px desde la navegación pública. */
+html body #root main.container[data-vista-altamira="inscripciones"]{margin-top:0!important;padding-top:8px!important;row-gap:0!important;}
+html body #root main.container[data-vista-altamira="inscripciones"] section.alta-publica-premium{margin-top:0!important;padding-top:0!important;}
+html body #root .nav-publica:has(+ main[data-vista-altamira="inscripciones"]){margin-bottom:0!important;}
 `;
