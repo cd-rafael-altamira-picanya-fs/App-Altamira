@@ -222,3 +222,18 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="li
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] :is(.subtabs,.liga-category-switcher) > button:is(.active,[aria-pressed="true"]), html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] .card button:is(.active,[aria-pressed="true"]) { background:#24496b!important; color:#f4d36a!important; -webkit-text-fill-color:#f4d36a!important; border-color:#f4d36a!important; }
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] button:disabled { opacity:.55!important; }
 }
+
+/* Controles neutros de navegación y calendario: acabado Altamira. */
+@media screen {
+html body #root:has(main[data-vista-altamira="partidos"]) .navegacion-retorno > button.btn-rsvp,
+html body #root:has(main[data-vista-altamira="liga"]) .navegacion-retorno > button.btn-rsvp,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .partidos-section-header > button.partidos-sync-button,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club button.btn-rsvp,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club button.btn-primary {
+background:#102a4b!important;background-image:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;border-radius:12px!important;box-shadow:none!important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club button.btn-rsvp:is(.active,[aria-pressed="true"]) {background:#193957!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;border:2px solid #caaa35!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club button.btn-rsvp:disabled {opacity:.55!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club .edit-aviso-actions:has(> button[aria-pressed]) {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club .edit-aviso-actions:has(> button[aria-pressed]) > button {width:100%!important;margin:0!important;}
+}
