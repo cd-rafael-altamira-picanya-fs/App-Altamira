@@ -424,3 +424,89 @@ html body #root main.altamira-tema-corporativo .espacio-familias :is(details,fie
 #root .espacio-familias button:disabled {opacity:.68}
 #root .espacio-familias p:empty {display:none}
 #root .espacio-familias .altamira-modulo article {margin-block:12px; padding-top:10px; border-top:1px solid #627894}
+
+/* Ritmo común de las vistas privadas. El contenedor aporta la separación una sola vez. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) {
+  --altamira-espacio: 8px;
+  --altamira-azul-accion: #153252;
+  --altamira-dorado-accion: #caaa35;
+  padding-block: var(--altamira-espacio) 0 !important;
+  margin-block: 0 !important;
+}
+html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira] > footer) .navegacion-retorno {
+  padding-block: 8px 0 !important;
+  margin-block: 0 !important;
+}
+html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira] > footer) .navegacion-retorno > button.btn-rsvp {
+  margin-block: 0 !important;
+  background: #153252 !important;
+  border: 1px solid #caaa35 !important;
+  border-radius: 12px !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) > div:has(> .section-header),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) > :is(.premios-navegacion,.altamira-patrocinio-v2,.alta-publica-premium,.altamira-celebra,.altamira-mi-perfil),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) .inicio-modulos,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) .directiva-panel-unificado {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  grid-auto-rows: max-content !important;
+  align-content: start !important;
+  row-gap: var(--altamira-espacio) !important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) > :not(style,script),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) > div:has(> .section-header) > :not(style,script),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) > :is(.premios-navegacion,.altamira-patrocinio-v2,.alta-publica-premium,.altamira-celebra,.altamira-mi-perfil) > :not(style,script),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) :is(.inicio-modulos,.directiva-panel-unificado) > :is(.section-header,.section-title,.category-bar,.subtabs,.card,details,.directiva-grupo),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) .section-header > .section-title {
+  margin-block: 0 !important;
+  min-width: 0;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) > footer {
+  margin: 0 auto !important;
+  width: 100%;
+  box-sizing: border-box;
+  padding-block: var(--altamira-espacio) !important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) :is(.section-header,.subtabs,.category-bar,.retos-tabs,.celebra-buzon-tabs,.premium-encuentro-tabs,.home-quick-grid,.control-asistencia-lista,.medallas-ranking-lista,.medallas-galeria-grid,.premios-panel-adaptable,.indicadores-liga,.directiva-grupo-contenido,.social-links-stack,.ap-grid,.patrocinadores-form-grid,.alta-hero-categories,.celebra-contenido,.altamira-cumple-panel,.premios-navegacion .altamira-hall-portada) {
+  gap: var(--altamira-espacio) !important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) :is(.subtabs,.category-bar,.retos-tabs,.celebra-buzon-tabs,.premium-encuentro-tabs) > button,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) :is(.control-asistencia-lista,.premios-panel-adaptable,.indicadores-liga,.celebra-contenido,.premios-navegacion .altamira-hall-portada) > :is(.card,details,article,section):not(.premios-panel-diploma) {
+  margin-block: 0 !important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) .inicio-modulos > details[open] > summary {
+  margin-bottom: var(--altamira-espacio) !important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) button:is(.btn-primary,.btn-secondary,.btn-rsvp,.subtab,.category-pill,.directiva-acceso,.directiva-volver-panel,.directiva-acordeon-titulo,.premios-menu-accion,.premios-boton-actualizar,.ap-action,.patrocinadores-enviar-btn,.alta-confirmacion-accion,.celebra-volver,.club-date-confirm,.b1-estad-reset,.medallas-conceder-accion,.premios-retirados-toggle,.retos-celebrar-btn,.home-primary-btn,.home-secondary-btn,button:not([class],[style*="background"],[aria-label])):not(.yes,.no,[style*="background: red"],[style*="background: rgb(220, 38, 38)"],[aria-label^="Eliminar"],[aria-label^="Borrar"],.btn-danger,[role="switch"],[class*="eliminar"],[class*="retirar"],[class*="danger"],.premios-panel-diploma *,[class*="diploma" i] *,[class*="pizarra" i] *,.celebra-cal-grid *,.club-date-grid *,.altamira-celebra nav *,[role="grid"] *) {
+  background: var(--altamira-azul-accion) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  border: 1px solid var(--altamira-dorado-accion) !important;
+  border-radius: 12px !important;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) button:is(.btn-primary,.btn-secondary,.btn-rsvp,.subtab,.category-pill,.directiva-acceso,.directiva-volver-panel,.directiva-acordeon-titulo,.premios-menu-accion,.premios-boton-actualizar,.ap-action,.patrocinadores-enviar-btn,.alta-confirmacion-accion,.celebra-volver,.club-date-confirm,.b1-estad-reset,.medallas-conceder-accion,.premios-retirados-toggle,.retos-celebrar-btn,.home-primary-btn,.home-secondary-btn,button:not([class],[style*="background"],[aria-label])):not(.yes,.no,[style*="background: red"],[style*="background: rgb(220, 38, 38)"],[aria-label^="Eliminar"],[aria-label^="Borrar"],.btn-danger,[role="switch"],[class*="eliminar"],[class*="retirar"],[class*="danger"],.premios-panel-diploma *,[class*="diploma" i] *,[class*="pizarra" i] *,.celebra-cal-grid *,.club-date-grid *,.altamira-celebra nav *,[role="grid"] *):is(.active,.selected,[aria-pressed="true"],[aria-selected="true"],[aria-expanded="true"]) {
+  background: #24496b !important;
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+  border-color: #f4d36a !important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) button:focus-visible {
+  outline: 2px solid #f4d36a;
+  outline-offset: 2px;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) > div:has(> .section-header) > div:not([class],[style]):has(> .section-header) {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr);
+  row-gap: var(--altamira-espacio) !important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:has(> footer) > div:has(> .section-header) > div:not([class],[style]):has(> .section-header) > :not(style) {
+  margin-block: 0 !important;
+}
+}
