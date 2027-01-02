@@ -253,3 +253,22 @@ html[data-altamira-movimiento="true"] *,html[data-altamira-movimiento="true"] *:
   border-radius:12px;
   margin-top:10px;
 }
+
+.indicadores-liga > details.card {margin:0;min-width:0}
+.indicadores-liga > details > summary {
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:44px;gap:12px;list-style:none;color:#f4d36a!important;
+}
+.indicadores-liga summary::-webkit-details-marker {display:none}
+.indicadores-liga > details > summary::after {
+  content:"";flex:0 0 9px;height:9px;margin-right:6px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.indicadores-liga > details[open] > summary::after {transform:rotate(225deg)}
+.indicadores-liga button.lado-liga {
+  color:white;background:#102744;border:1px solid #bccfe4;
+  min-height:44px;border-radius:12px;cursor:pointer;font-weight:700;
+}
+.indicadores-liga button.lado-liga[aria-pressed=true] {
+  border:2px solid #caaa35;color:#f4d36a;background:#193c65;
+}

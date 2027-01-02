@@ -6124,22 +6124,24 @@ function IndicadoresExtraLiga({filas,partidos,cache,categoria,vuelta,mitad,histo
   const titulo={color:'#f4d36a',fontSize:15,margin:0};
   const caja={padding:12,border:'1px solid #aa925b',background:'linear-gradient(145deg,#173b60,#0a1b30)',color:'#fff',minWidth:0};
   const mini={fontSize:12,color:'#d9e7f2',margin:'8px 0 0'};
-  return <section style={{display:'grid',gap:10}}>
-    <details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Próximo rival y medias de goles</summary>
-      {candidato?<><p style={mini}>{candidato.rival} · {candidato.fecha} {candidato.hora||''}</p>{club&&rival?<div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:8,marginTop:10}}>{[club,rival].map(f=><div key={f.equipo} style={{padding:8,border:'1px solid #ffffff30',borderRadius:10,minWidth:0,overflowWrap:'anywhere'}}><EscudoOficial equipo={f.equipo} codigoEquipo={f.codigoEquipo} size={30}/><strong style={{display:'block'}}>{f.equipo}</strong><p style={mini}>{f.posicion}º · {f.pts} pts · {f.pj} PJ</p><p style={mini}>GF/PJ: {media(f.gf,f.pj)} · GC/PJ: {media(f.gc,f.pj)}</p></div>)}</div>:<p style={mini}>Faltan datos comparables del rival en la tabla guardada.</p>}</>:<p style={mini}>No hay un próximo partido confirmado en el calendario.</p>}
+  const hayLados=filasLado.some(f=>f.local.pj>0||f.visitante.pj>0);
+  if(!candidato&&!club&&!puntos.length&&!hayLados&&!defensas.length)return null;
+  return <section className="indicadores-liga" style={{display:'grid',gap:10}}>
+    {(candidato||club)&&<details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>{candidato?(club&&rival?'Próximo rival y medias de goles':'Próximo rival'):'Medias de goles'}</summary>
+      {candidato?<><p style={mini}>{candidato.rival} · {candidato.fecha} {candidato.hora||''}</p>{club&&rival?<div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:8,marginTop:10}}>{[club,rival].map(f=><div key={f.equipo} style={{padding:8,border:'1px solid #ffffff30',borderRadius:10,minWidth:0,overflowWrap:'anywhere'}}><EscudoOficial equipo={f.equipo} codigoEquipo={f.codigoEquipo} size={30}/><strong style={{display:'block'}}>{f.equipo}</strong><p style={mini}>{f.posicion}º · {f.pts} pts · {f.pj} PJ</p><p style={mini}>GF/PJ: {media(f.gf,f.pj)} · GC/PJ: {media(f.gc,f.pj)}</p></div>)}</div>:null}</>:<p style={mini}>No hay un próximo partido confirmado en el calendario.</p>}
       {club&&<p style={mini}>Altamira: {media(club.gf,club.pj)} goles a favor y {media(club.gc,club.pj)} en contra por partido. {oficial?'Tabla oficial guardada.':'Tabla de referencia pendiente de contraste.'}</p>}
-    </details>
-    <details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Evolución de la posición</summary>
+    </details>}
+    {puntos.length>0&&<details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Evolución de la posición</summary>
       {puntos.length?<><div style={{display:'flex',gap:6,overflowX:'auto',padding:'12px 0'}}>{puntos.map(p=><div key={p.j} style={{minWidth:54,textAlign:'center',border:'1px solid #aa925b',borderRadius:8,padding:6}}><small>J{p.j}</small><strong style={{display:'block',color:'#f4d36a',fontSize:18}}>{p.pos}º</strong></div>)}</div><p style={mini}>Posiciones oficiales guardadas; no se estiman jornadas sin datos.</p></>:<p style={mini}>Se mostrará al guardar clasificaciones oficiales. No se inventan posiciones anteriores.</p>}
-    </details>
-    <details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Clasificación local y visitante</summary>
-      <div style={{display:'flex',gap:8,margin:'12px 0'}}>{[['local','Local'],['visitante','Visitante']].map(([k,t])=><button type="button" className={'btn-rsvp '+(side===k?'active':'')} aria-pressed={side===k} key={k} onClick={()=>setSide(k)} style={{flex:1,border:side===k?'2px solid #CAAA35':undefined}}>{t}</button>)}</div>
+    </details>}
+    {hayLados&&<details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Clasificación local y visitante</summary>
+      <div style={{display:'flex',gap:8,margin:'12px 0'}}>{[['local','Local'],['visitante','Visitante']].map(([k,t])=><button type="button" className="lado-liga" aria-pressed={side===k} key={k} onClick={()=>setSide(k)} style={{flex:1}}>{t}</button>)}</div>
       {estadisticas.length?<div style={{overflowX:'auto'}}><table style={{width:'100%',fontSize:12,borderCollapse:'collapse'}}><thead><tr>{['Equipo','PJ','Pts','GF','GC'].map(t=><th key={t} style={{padding:6,textAlign:t==='Equipo'?'left':'center'}}>{t}</th>)}</tr></thead><tbody>{estadisticas.filter(f=>coincideLigaBusqueda(busqueda,f.equipo)).map(f=><tr key={f.equipo} style={{borderTop:'1px solid #ffffff30',color:esNombreEquipoAltamira(f.equipo)?'#f4d36a':'#fff'}}><td style={{padding:'8px 3px'}}>{f.equipo}</td>{['pj','pts','gf','gc'].map(k=><td key={k} style={{textAlign:'center',padding:3}}>{f[side][k]}</td>)}</tr>)}</tbody></table></div>:<p style={mini}>Sin marcadores guardados para este tramo.</p>}
       <p style={mini}>Cálculo orientativo con marcadores cargados (3/1/0), sin sanciones ni desempates oficiales.</p>
-    </details>
-    <details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Equipos menos goleados</summary>
+    </details>}
+    {defensas.length>0&&<details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Equipos menos goleados</summary>
       {defensas.length?<><ol style={{paddingLeft:20,margin:'10px 0'}}>{defensas.filter(f=>coincideLigaBusqueda(busqueda,f.equipo)).map(f=><li key={f.equipo} style={{padding:'7px 0',borderBottom:'1px solid #ffffff25'}}>{f.equipo} · {f.gc} GC / {f.pj} PJ · <strong>{media(f.gc,f.pj)}</strong></li>)}</ol><p style={mini}>Orden por goles en contra por partido · tabla completa guardada{oficial?' (FFCV oficial)':' (pendiente de contraste)'}.</p></>:<p style={mini}>No hay estadísticas de defensa disponibles.</p>}
-    </details>
+    </details>}
   </section>;
 }
 
@@ -9396,7 +9398,7 @@ export default function App() {
       !/descans/i.test(String(p.rival||''))
     ).map(p=>obtenerNumeroJornada(p));
     const jornada=Math.max(0,...[jornadaPrevia,...confirmadas,...jornadasCalendario].filter(n=>Number.isInteger(n)&&n>0&&n<=total));
-    if(!jornada){setEstadoClasificacionLiga({clave,mensaje:'No hay una jornada disputada confirmada. Consulta primero las actas de esta competición en Top 5. Se conserva la tabla anterior.'});return;}
+    if(!jornada){setEstadoClasificacionLiga({clave,mensaje:'No hay una jornada disputada confirmada en este dispositivo. Si ya se ha jugado, consulta las actas en Top 5 por equipo y vuelve a actualizar.'});return;}
     actualizandoClasificacionLigaRef.current=true;
     setActualizandoClasificacionLiga(true);
     setEstadoClasificacionLiga({clave,mensaje:'Consultando la clasificación oficial de la jornada '+jornada+'…'});
@@ -14424,7 +14426,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
 
             {renderSelectorCategorias('liga-category-switcher')}
-            {perfil?.gestionProfileId==='directiva'&&<NormativaLiga datos={normativaLiga} alActualizar={setNormativaLiga} temporadaActual={medallasDatos.temporadaActual}/>}
+            {perfil?.gestionProfileId==='directiva'&&<div className="indicadores-liga"><NormativaLiga datos={normativaLiga} alActualizar={setNormativaLiga} temporadaActual={medallasDatos.temporadaActual}/></div>}
 
             <div className="subtabs section-switcher">
               <button type="button" aria-pressed={ligaSubtab === 'tabla'} className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
@@ -14438,7 +14440,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </button>
             </div>
 
-            <div className="card" style={{padding:12,display:'grid',gap:8,border:'1px solid #aa925b'}}>
+            {(ligaSubtab!=='tabla'||modoLiga!=='oficial'||tablaLigaActual.length>0||ligaBusqueda||mitadLiga>0)&&<div className="card" style={{padding:12,display:'grid',gap:8,border:'1px solid #aa925b'}}>
               <label htmlFor="liga-busqueda" style={{fontWeight:700,color:'#f4d36a'}}>{ligaSubtab==='tabla'?'Buscar equipo':'Buscar jugador o equipo'}</label>
               <div style={{display:'flex',gap:6,minWidth:0}}>
                 <input id="liga-busqueda" type="search" value={ligaBusqueda} onChange={e=>setLigaBusqueda(e.target.value)} placeholder={ligaSubtab==='tabla'?'Nombre del equipo':'Nombre, dorsal o equipo'} style={{flex:1,minWidth:0,width:'100%',padding:10,borderRadius:8,border:'1px solid #aa925b',background:'#102a4b',color:'#fff'}}/>
@@ -14448,7 +14450,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {[['todas','Todas'],['primera','1.ª vuelta'],['segunda','2.ª vuelta']].map(([key,label])=><button type="button" className="btn-rsvp" key={key} aria-pressed={vueltaLiga===key} onClick={()=>setLigaVuelta(key)} style={{flex:'1 1 90px',border:vueltaLiga===key?'2px solid #CAAA35':undefined}}>{label}</button>)}
               </div>}
               {!(ligaFormativa&&ligaSubtab==='tabla')&&mitadLiga>0&&vueltaLiga!=='todas'&&<small style={{color:'#d9e7f2'}}>Jornadas {vueltaLiga==='primera'?'1–'+mitadLiga:(mitadLiga+1)+'–'+(mitadLiga*2)}. {ligaSubtab==='tabla'?'La tabla oficial permanece completa; el filtro se aplica a local/visitante.':'Solo goles acreditados con jornada identificada.'}</small>}
-            </div>
+            </div>}
 
             {ligaSubtab==='tabla'&&modoLiga==='pendiente'&&<div className="card">Normativa pendiente de confirmar para esta temporada. Directiva podrá configurar el tipo de competición cuando se publique la circular.</div>}
             {ligaSubtab === 'tabla' && ligaFormativa && <ResultadosInternosLiga key={cuentaLiga+'|'+medallasDatos.temporadaActual+'-'+categoriaActiva} perfilId={perfilLiga.perfilId} temporada={medallasDatos.temporadaActual} categoria={categoriaActiva} puedeEditar={puedeGestionarAlaYGoles} busqueda={ligaBusqueda} onDatos={d=>guardarArchivoLiga(medallasDatos.temporadaActual,categoriaActiva,d)} partidos={Object.entries(resultadosFfcv||{}).filter(([k])=>k.startsWith(normalizarCategoria(categoriaActiva)+'-')).flatMap(([k,j])=>(j.partidos||[]).filter(p=>p.local&&p.visitante&&p.local!==p.visitante&&!/descans/i.test(p.local+' '+p.visitante)&&marcadorEscolarNoPublicado(p,categoriaActiva,reglasLiga)&&['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase())&&!p.estadoFederativoEspecial).map(p=>({...p,jornada:Number(k.split('-')[1])})))}/>}
@@ -14459,11 +14461,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <strong style={{color:'#f4d36a'}}>{categoriaActiva}</strong>
                     <button type="button" className="btn-rsvp" onClick={()=>actualizarClasificacionLiga(categoriaActiva)} disabled={actualizandoClasificacionLiga||sincronizandoResultadosFfcv||actualizandoPartidosFfcv||Boolean(progresoActasCompleto)} aria-busy={actualizandoClasificacionLiga}><RefreshCw size={15}/> {actualizandoClasificacionLiga?'Consultando…':'Actualizar clasificación'}</button>
                   </div>
-                  <p className="info-card-sub" style={{margin:'8px 0 0'}}>Última consulta guardada: {fechaHoraLiga(tablaLigaActual[0]?.consultadaEnLiga)}.</p>
+                  <p className="info-card-sub" style={{margin:'8px 0 0'}}>{tablaLigaActual[0]?.consultadaEnLiga?'Última consulta guardada: '+fechaHoraLiga(tablaLigaActual[0].consultadaEnLiga):tablaLigaActual.length?'Tabla guardada sin fecha de consulta.':'Sin clasificación guardada.'}</p>
                   {estadoClasificacionLiga?.clave===normalizarCategoria(categoriaActiva)&&<p role="status" style={{margin:'8px 0 0',overflowWrap:'anywhere'}}>{estadoClasificacionLiga.mensaje}</p>}
                 </div>
                 {liderLiga&&<div className="card" style={{display:'flex',alignItems:'center',gap:10,padding:12,border:'2px solid #CAAA35',color:'#f4d36a'}}><Trophy size={20}/><EscudoOficial equipo={liderLiga.equipo} codigoEquipo={liderLiga.codigoEquipo} size={32}/><div><strong>Líder de la competición</strong><div style={{color:'#fff'}}>{liderLiga.equipo} · {liderLiga.pts} pts</div></div></div>}
-                {categoriaActiva==='Copa Valenta ♀' && !clasificacionesPorCategoria['copa valenta']?.length ? <div className="card">La clasificación de Copa estará disponible cuando la FFCV publique resultados.</div> : <TablaClasificacionFFCV filas={tablaLigaActual} busqueda={ligaBusqueda}/>}
+                {categoriaActiva==='Copa Valenta ♀' && !tablaLigaActual.length ? (estadoClasificacionLiga?.clave===normalizarCategoria(categoriaActiva)?null:<p style={{margin:0}}>Para consultar la tabla de Copa hace falta una jornada disputada confirmada y una clasificación oficial de la FFCV.</p>) : <TablaClasificacionFFCV filas={tablaLigaActual} busqueda={ligaBusqueda}/>}
                 <IndicadoresExtraLiga filas={tablaLigaActual} partidos={partidosLista} cache={resultadosFfcv} categoria={categoriaActiva} vuelta={vueltaLiga} mitad={mitadLiga} historico={historialPosicionesLiga[normalizarCategoria(categoriaActiva)]} side={ligaLado} setSide={setLigaLado} busqueda={ligaBusqueda}/>
               </section>
             )}
