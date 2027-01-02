@@ -312,3 +312,54 @@ html body #root main.altamira-tema-corporativo .indicadores-liga details.card:ha
   background:#193c65!important;border:2px solid #caaa35!important;
   color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;
 }
+
+/* Inicio y herramientas del club */
+html body #root .home-hero .bienvenida-club {
+ display:block!important; color:#f6f9ff!important; -webkit-text-fill-color:#f6f9ff!important;
+ margin:14px auto; padding:16px; max-width:64ch; line-height:1.5; text-align:left;
+ border:1px solid #aa934d; border-radius:16px; background:#102846;
+}
+html body #root .home-hero .bienvenida-club strong,
+html body #root a.contacto-club[href^="mailto:"] {
+ color:#ffe082!important; -webkit-text-fill-color:#ffe082!important;
+}
+html body #root a.contacto-club[href^="mailto:"] {
+ display:inline-flex; align-items:center; min-height:44px; margin:8px 0; padding:0 12px;
+ background:#102846!important; text-decoration:underline; text-underline-offset:4px; border-radius:10px;
+}
+html body #root main.altamira-tema-corporativo .inicio-modulos > details {
+ margin:12px 0; text-align:left; min-width:0;
+}
+html body #root main.altamira-tema-corporativo .inicio-modulos > details > summary {
+ display:flex; align-items:center; justify-content:space-between; gap:10px;
+ min-height:46px; padding:10px 12px; cursor:pointer; list-style:none;
+ background:#17375a; border:1px solid #aa934d; border-radius:12px;
+ color:#ffdf80!important; -webkit-text-fill-color:#ffdf80!important;
+}
+.inicio-modulos > details > summary::-webkit-details-marker {display:none}
+.inicio-modulos > details > summary::after {
+ content:''; flex:none; width:9px; height:9px; border:solid currentColor;
+ border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.inicio-modulos > details[open] > summary {margin-bottom:12px}
+.inicio-modulos > details[open] > summary::after {transform:rotate(225deg)}
+html body #root main.altamira-tema-corporativo .portada-impacto-accesos button.altamira-acceso-celebra,
+html body #root main.altamira-tema-corporativo .b2-tecnico button:not([class]):not([aria-pressed]),
+html body #root main.altamira-tema-corporativo .b2-tecnico button.btn-primary,
+html body #root main.altamira-tema-corporativo .inicio-modulos button.btn-rsvp,
+html body #root button.recuperar-seccion {
+ display:inline-flex; justify-content:center; align-items:center; gap:8px;
+ min-height:44px; min-width:44px; max-width:100%; margin:6px 0; padding:9px 12px;
+ background:#18395e!important; color:#ffe082!important; -webkit-text-fill-color:#ffe082!important;
+ border:1px solid #dfbf59!important; border-radius:12px; white-space:normal;
+ font:inherit; font-weight:700; cursor:pointer;
+}
+#root .portada-impacto-accesos button.altamira-acceso-celebra {width:100%}
+html body #root main.altamira-tema-corporativo button.altamira-acceso-celebra span {
+ color:#ffe082!important; -webkit-text-fill-color:#ffe082!important;
+}
+.b2-tecnico .b2-archivo-barra {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px}
+.b2-tecnico label:has(> input:not([type=checkbox])), .b2-tecnico > label {display:grid; gap:6px; margin:10px 0}
+.b2-tecnico button[aria-label^="Mover ficha"] + button {margin-left:4px!important}
+.b2-tecnico button:disabled {opacity:.65}
+.b2-tecnico [role=status]:empty {display:none}

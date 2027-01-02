@@ -19,7 +19,7 @@ export default class RecuperacionErrores extends React.Component{
  state={error:false,version:0};
  static getDerivedStateFromError(){return {error:true};}
  render(){
-  if(this.state.error)return <section role="alert" style={{padding:16,border:'1px solid #d4af37',borderRadius:12,background:'#142740',color:'#fff'}}><h3 style={{color:'#d4af37'}}>No se ha podido mostrar esta pantalla</h3><p>Intenta volver a cargar esta sección. Esta acción no elimina registros guardados.</p><button type="button" onClick={()=>this.setState(s=>({error:false,version:s.version+1}))}>Reintentar</button></section>;
+  if(this.state.error)return <section role="alert" style={{padding:16,border:'1px solid #d4af37',borderRadius:12,background:'#142740',color:'#fff'}}><h3 style={{color:'#d4af37'}}>No se ha podido mostrar esta pantalla</h3><p>Intenta volver a cargar esta sección. Esta acción no elimina registros guardados.</p><button className="recuperar-seccion" type="button" onClick={()=>this.setState(s=>({error:false,version:s.version+1}))}>Reintentar</button>{this.state.version>0&&<><p>La sección sigue sin responder. Al recargar se perderán los cambios sin guardar.</p><button className="recuperar-seccion" type="button" onClick={()=>window.location.reload()}>Recargar aplicación</button></>}</section>;
   return <React.Fragment key={this.state.version}>{this.props.children}</React.Fragment>;
  }
 }

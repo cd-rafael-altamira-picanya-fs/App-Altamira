@@ -43,9 +43,9 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
  React.useEffect(()=>{onOcupado?.(guardando);},[guardando,onOcupado]);
  const url='/api/historial-jugadores?tipo=cuaderno-entrenador&categoria='+encodeURIComponent(categoria);
  async function solicitar(opciones={}) {
-  const token=await auth.currentUser?.getIdToken();
+  const token=await auth.currentUser?.getIdToken(intentoCarga>0&&!opciones.method);
   if(!token) throw new Error('Vuelve a iniciar sesión.');
-  const respuesta=await fetch(url,{...opciones,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+  const respuesta=await fetch(url,{signal:globalThis.AbortSignal?.timeout?.(15000),...opciones,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
   const data=await respuesta.json();
   if(!respuesta.ok || !data?.ok) throw new Error(data?.error||'No se pudo acceder al cuaderno.');
   if(!Number.isSafeInteger(data.revision)||data.revision<0)throw new Error('Revisión del cuaderno no válida.');
