@@ -15746,6 +15746,19 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               .altamira-patrocinio-v2 .ap-directory{text-align:center;border:1px dashed #caaa35;border-radius:12px;padding:12px;}
               @media(max-width:520px){.altamira-patrocinio-v2 .ap-hero{grid-template-columns:minmax(0,1fr);}.altamira-patrocinio-v2 .ap-hero img{height:170px;min-height:0;border-left:0;border-top:3px solid #d5ad42;object-position:center 45%;}.altamira-patrocinio-v2 .ap-copy{padding:13px;}.altamira-patrocinio-v2 .ap-actions .ap-action{flex:1 1 135px;}.altamira-patrocinio-v2 .ap-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.altamira-patrocinio-v2 .ap-grid-3{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));}.altamira-patrocinio-v2 .ap-card{padding:9px;}.altamira-patrocinio-v2 .ap-card p{font-size:.86rem;}.altamira-patrocinio-v2 .patrocinadores-contacto-final{display:flex;flex-direction:column;align-items:center;text-align:center;}.altamira-patrocinio-v2 .patrocinadores-contacto-final>img{width:72px;height:72px;object-fit:contain;}}
               @media(max-width:340px){.altamira-patrocinio-v2 .ap-grid{grid-template-columns:1fr;}}
+              html body #root .altamira-patrocinio-v2{gap:8px!important;align-content:start!important;}
+              html body #root .altamira-patrocinio-v2 > :is(.ap-panel,.section-header,.altamira-panel-colaboradores){margin:0!important;width:100%!important;max-width:none!important;box-sizing:border-box;}
+              html body #root .altamira-patrocinio-v2 .ap-panel:not(.ap-hero){padding:12px!important;}
+              html body #root .altamira-patrocinio-v2 .ap-panel .ap-card-light{background:#1a3b61!important;color:#fff!important;}
+              html body #root .altamira-patrocinio-v2 .ap-panel .ap-card-light strong{color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+              html body #root .altamira-patrocinio-v2 .ap-panel .ap-card-light :is(p,span){color:#fff!important;-webkit-text-fill-color:#fff!important;}
+              html body #root .altamira-patrocinio-v2 .ap-card-light svg{color:#f4d36a!important;}
+              html body #root .altamira-patrocinio-v2 .altamira-panel-colaboradores:not([open]){padding:0!important;border:0!important;background:transparent!important;}
+              html body #root .altamira-patrocinio-v2 .altamira-panel-colaboradores summary{margin:0!important;padding:10px 12px!important;min-height:44px;box-sizing:border-box;}
+              html body #root:has(.altamira-patrocinio-v2) .navegacion-retorno .btn-rsvp{background:#173454!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;}
+              html body #root .altamira-patrocinio-v2 .ap-dialogo-colab :is(input:not([type=checkbox]),select,textarea){background:#102b46!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;color-scheme:dark;}
+              @media(min-width:341px) and (max-width:520px){.altamira-patrocinio-v2 .ap-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}.altamira-patrocinio-v2 .ap-grid>.ap-card:last-child:nth-child(odd){grid-column:1/-1;}}
+
             `}</style>
             <section className="ap-panel ap-hero">
               <div className="ap-copy">
