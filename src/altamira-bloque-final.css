@@ -272,3 +272,43 @@ html[data-altamira-movimiento="true"] *,html[data-altamira-movimiento="true"] *:
 .indicadores-liga button.lado-liga[aria-pressed=true] {
   border:2px solid #caaa35;color:#f4d36a;background:#193c65;
 }
+
+/* Categorías de agenda, pendientes, resultados y calendario */
+html body #root main.altamira-tema-corporativo .tag > .categoria-jornada {
+  background:transparent!important;
+  font-weight:900;
+  overflow-wrap:anywhere;
+}
+html body #root main.altamira-tema-corporativo .card form:is(.altamira-form-comunicado,.edit-aviso-form) {
+  display:grid;gap:12px;padding:14px;min-width:0;
+  background:#102744!important;border:1px solid #caaa35;border-radius:12px;
+}
+html body #root main.altamira-tema-corporativo .card form:is(.altamira-form-comunicado,.edit-aviso-form) label.checkbox-inline:has(input[type="checkbox"]) {
+  display:flex;align-items:center;gap:10px;min-height:44px;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:#102744!important;cursor:pointer;
+}
+html body #root main.altamira-tema-corporativo .card form:is(.altamira-form-comunicado,.edit-aviso-form) input[type="checkbox"] {
+  flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:#f4d36a;
+}
+html body #root main.altamira-tema-corporativo details.marcador-manual > summary {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:44px;list-style:none;cursor:pointer;
+}
+details.marcador-manual > summary::-webkit-details-marker {display:none}
+html body #root main.altamira-tema-corporativo details.marcador-manual > summary::after {
+  content:"";flex:0 0 9px;height:9px;margin-right:6px;border:solid #f4d36a;
+  border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+html body #root main.altamira-tema-corporativo details.marcador-manual[open] > summary::after {transform:rotate(225deg)}
+.indicadores-liga:has(#normativa-temporada) {margin-block:12px}
+.indicadores-liga details:has(#normativa-temporada) > :not(summary) {margin-block:10px;max-width:100%;box-sizing:border-box}
+html body #root main.altamira-tema-corporativo .indicadores-liga details.card:has(#normativa-temporada) .btn-rsvp {
+  flex:1 1 125px;min-height:44px;white-space:normal;
+  background:#102744!important;border:1px solid #bccfe4!important;
+  color:white!important;-webkit-text-fill-color:white!important;
+}
+html body #root main.altamira-tema-corporativo .indicadores-liga details.card:has(#normativa-temporada) .btn-rsvp[aria-pressed=true] {
+  background:#193c65!important;border:2px solid #caaa35!important;
+  color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;
+}

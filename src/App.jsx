@@ -13796,7 +13796,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       const rival = String(pt.rival || 'Rival por confirmar');
                       return (
                         <article key={pt.id || `asistencia-${idx}`} className="card" style={{ padding: 14, borderLeft: '4px solid #CAAA35' }}>
-                          <div className="tag"><span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff', background: '#132744', borderRadius: 4, padding: '1px 4px', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
+                          <div className="tag"><span className="categoria-jornada">{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
                           <div style={{ color: '#f4d36a', fontWeight: 800, marginTop: 7 }}>{fecha} · {pt.hora || 'Hora pendiente'}</div>
                           <div style={{ color: '#fff', fontWeight: 800, marginTop: 5 }}>{pt.condicion === 'Visitante' && <>{rival} · </>}<span style={{color:'#f4d36a'}}>C.D. Rafael Altamira</span>{pt.condicion !== 'Visitante' && <> · {rival}</>}</div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
@@ -13888,7 +13888,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div className="aviso-card-top partido-cabecera-bandera">
                         <span className="tag">
                           {jornadaMarcador ? `${jornadaMarcador} · ` : ''}
-                          <span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff', background: '#132744', borderRadius: 4, padding: '1px 4px', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span> · JUGADO
+                          <span className="categoria-jornada">{String(pt?.categoria || categoriaActiva || '').trim()}</span> · JUGADO
                         </span>
                       </div>
                       {esDescansoMarcador ? (
@@ -13967,7 +13967,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div className="aviso-card-top partido-cabecera-bandera">
                       <span className="tag">
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
-                        {condicionSegura} · <span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff', background: '#132744', borderRadius: 4, padding: '1px 4px', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span>
+                        {condicionSegura} · <span className="categoria-jornada">{String(pt?.categoria || categoriaActiva || '').trim()}</span>
                       </span>
                     </div>
                     {['aplazado', 'suspendido', 'cancelado'].includes(estadoEspecialPendiente) && (
@@ -14270,7 +14270,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             ) || construirUrlGoogleMapsPartido(pabellonCalendario);
                             return (
                               <article key={item.id || `agenda-partido-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
-                                <div className="tag"><span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff', background: '#132744', borderRadius: 4, padding: '1px 4px', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido · {condicionCalendario.toUpperCase()}</div>
+                                <div className="tag"><span className="categoria-jornada">{String(item.categoria || 'Partido').trim()}</span> · Partido · {condicionCalendario.toUpperCase()}</div>
                                 <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}</div>
                                 <div className="partido-equipos" style={{ marginTop: 8 }}>
                                   <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(local) ? 'partido-equipo-club' : ''}`}><EscudoOficial equipo={local} codigoEquipo={item.codEquipoLocal} size={38}/><span className="altamira-equipo-nombre">{local}</span></div>
