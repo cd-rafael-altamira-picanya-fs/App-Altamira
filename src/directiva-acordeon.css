@@ -237,3 +237,18 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="pa
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club .edit-aviso-actions:has(> button[aria-pressed]) {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club .edit-aviso-actions:has(> button[aria-pressed]) > button {width:100%!important;margin:0!important;}
 }
+
+/* Liga: evitar acumulación de margen de tarjetas y gap de las listas. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > section:has(> .card),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > section:has(> .ranking-gol-equipo) {display:grid!important;row-gap:8px!important;margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > section:has(> .card) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > section:has(> .ranking-gol-equipo) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] .ranking-gol-equipo,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] .liga-goleador-card {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] .ranking-gol-equipo + .ranking-gol-equipo {margin-top:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] {padding-bottom:0!important;margin-bottom:0!important;}
+html body #root:has(main[data-vista-altamira="liga"]) footer {margin-top:8px!important;}
+}
