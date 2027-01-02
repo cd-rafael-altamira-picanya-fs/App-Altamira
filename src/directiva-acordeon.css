@@ -275,3 +275,23 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="li
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > .section-header {margin-block:0!important;}
 html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="liga"]) footer {margin-top:8px!important;}
 }
+
+/* Premios: separación de navegación y tarjetas, sin modificar diplomas ni acciones especiales. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] {padding-top:8px!important;padding-bottom:0!important;margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion {display:grid!important;grid-auto-rows:max-content!important;align-content:start!important;row-gap:8px!important;margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion > :not(style):not(:is([class*="diploma" i],[class*="diploma" i] *,[id*="diploma" i],[id*="diploma" i] *,[role="dialog"],[role="dialog"] *)) {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion :is(div,section):has(> .card + .card):not(:is([class*="diploma" i],[class*="diploma" i] *,[id*="diploma" i],[id*="diploma" i] *,[role="dialog"],[role="dialog"] *)):not(.card) {row-gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion :is(div,section):has(> .card + .card):not(:is([class*="diploma" i],[class*="diploma" i] *,[id*="diploma" i],[id*="diploma" i] *,[role="dialog"],[role="dialog"] *)):not(.card) > .card:not(:is([class*="diploma" i],[class*="diploma" i] *,[id*="diploma" i],[id*="diploma" i] *,[role="dialog"],[role="dialog"] *)) {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-hall-portada {display:grid!important;row-gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-hall-portada > :not(style) {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-hall-portada :is(.hall-nav,.hall-teams) {gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-hall-portada .hall-nav > button {margin:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-hall-portada [data-hall-destino] {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-hall-portada details {margin-block:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .premios-no-print:not(:is([class*="diploma" i],[class*="diploma" i] *,[id*="diploma" i],[id*="diploma" i] *,[role="dialog"],[role="dialog"] *)) {row-gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion :is(button.btn-rsvp,button.premios-menu-accion,button.premios-boton-actualizar):not(:is([class*="diploma" i],[class*="diploma" i] *,[id*="diploma" i],[id*="diploma" i] *,[role="dialog"],[role="dialog"] *)):not([class*="retirar"]):not([class*="eliminar"]):not([class*="danger"]) {background:#153252!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;border-radius:12px!important;min-height:44px!important;white-space:normal!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion :is(button.btn-rsvp,button.premios-menu-accion):not(:is([class*="diploma" i],[class*="diploma" i] *,[id*="diploma" i],[id*="diploma" i] *,[role="dialog"],[role="dialog"] *)):is(.active,[aria-pressed="true"]) {background:#24496b!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;border:2px solid #caaa35!important;}
+html body #root:has(main[data-vista-altamira="premios"]) .navegacion-retorno > button.btn-rsvp {background:#153252!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;border-radius:12px!important;}
+html body #root:has(main[data-vista-altamira="premios"]) footer {margin-top:8px!important;}
+}
