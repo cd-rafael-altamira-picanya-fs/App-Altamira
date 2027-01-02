@@ -5512,7 +5512,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     const anotaciones = comprobarGol
       ? minutosGolAcreditado(p,ficha,perfil) : minutosDelJugador(p,lado,n=>normal(n)===nombre);
     const porGol = comprobarGol && anotaciones?.length>0;
-    const participacion = ficha.participacionEnRevision ? null : porGol ? 'confirmada' : ficha.participacion || (titular?'confirmada':null);
+    const participacion = porGol || Number(ficha.minutosDisputados)>0 || (titular && !ficha.titularidadEnRevision) ? 'confirmada' : ficha.participacionEnRevision ? null : ficha.participacion || null;
     const minutosDisputados = Number.isFinite(ficha?.minutosDisputados)?ficha.minutosDisputados:null;
     const tarjetas = Array.isArray(p.tarjetas?.[lado]) ? p.tarjetas[lado].filter(t=>normal(t?.nombre)===nombre) : null;
     const id = String(p.codActa || p.urlPartido || p.id || '');
@@ -17222,7 +17222,7 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
       ? minutosGolAcreditado(p,ficha,jugador) : minutosDelJugador(p,lado,(n,d)=>identifica(n,p,d));
     const goles=minutos?.length ?? null;
     if(!presenciaIdentificada&&!(goles>0))continue;
-    const participo=Boolean(goles>0||ficha&&ficha.participacion!=='no_disputada'&&(!ficha.participacionEnRevision||ficha.participacion==='confirmada'||Number(ficha.minutosDisputados)>0));
+    const participo=Boolean(goles>0||ficha&&(Number(ficha.minutosDisputados)>0||(titulares.length===1&&!ficha.titularidadEnRevision)||(!ficha.participacionEnRevision&&ficha.participacion==='confirmada')));
     const participacionHito=participo;
     const fila={codActa:id,participo,participacionHito,presenciaIdentificada,goles,minutos,fecha,rival:String(p.rival||(lado==='local'?p.visitante:p.local)||'')};
     if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);
