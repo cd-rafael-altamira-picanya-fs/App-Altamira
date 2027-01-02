@@ -140,3 +140,17 @@ html body #root .directiva-volver-panel {
  html body #root main[data-vista-altamira="avisos"] .subtabs { margin-bottom:4px!important; }
  html body #root:has(main[data-vista-altamira="avisos"]) footer { margin:4px auto 0!important; padding:4px 12px!important; }
 }
+
+/* Separación exterior uniforme de 8px en Club y Avisos. */
+@media screen {
+ html body #root main[data-vista-altamira="avisos"] > div:has(> .club-themed-tabs),
+ html body #root main[data-vista-altamira="avisos"] > div:has(> .club-themed-tabs) > div:has(> .training-main-title),
+ html body #root main[data-vista-altamira="avisos"] .training-main-title + div,
+ html body #root main[data-vista-altamira="avisos"] .notificaciones-centro { display:grid!important; gap:8px!important; margin-block:0!important; }
+ html body #root main[data-vista-altamira="avisos"] > div:has(> .club-themed-tabs) > *,
+ html body #root main[data-vista-altamira="avisos"] > div:has(> .club-themed-tabs) > div:has(> .training-main-title) > *,
+ html body #root main[data-vista-altamira="avisos"] .notificaciones-centro > *,
+ html body #root main[data-vista-altamira="avisos"] .training-main-title + div > section { margin-block:0!important; }
+ html body #root main[data-vista-altamira="avisos"] { padding-bottom:0!important; }
+ html body #root:has(main[data-vista-altamira="avisos"]) footer { margin-top:8px!important; }
+}
