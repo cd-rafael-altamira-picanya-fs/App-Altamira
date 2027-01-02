@@ -295,3 +295,17 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="pr
 html body #root:has(main[data-vista-altamira="premios"]) .navegacion-retorno > button.btn-rsvp {background:#153252!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;border-radius:12px!important;}
 html body #root:has(main[data-vista-altamira="premios"]) footer {margin-top:8px!important;}
 }
+
+/* Liga: espaciado exterior de los contenedores reales de las tres vistas. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header) > section:not(.card),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header) > div:has(> .liga-goleador-card) {display:grid!important;grid-auto-rows:max-content!important;align-content:start!important;row-gap:8px!important;margin-block:0!important;padding-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header) > section:not(.card) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header) > div:has(> .liga-goleador-card) > :not(style) {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header) :is(.ranking-gol-equipo,.liga-goleador-card) {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header) :is(.subtabs,.liga-category-switcher),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .section-header) [role="group"][aria-label="Filtro por vuelta"] {gap:8px!important;}
+html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="liga"]) > footer {margin-block:8px!important;padding-block:8px!important;}
+}
