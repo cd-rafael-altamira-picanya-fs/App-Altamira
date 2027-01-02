@@ -510,3 +510,105 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira]:ha
   margin-block: 0 !important;
 }
 }
+
+/* Deportivo Altamira. La capa da prioridad a las reglas de pantalla frente a
+   los estilos locales antiguos sin alterar la impresión ni las exportaciones. */
+@layer altamiraDeportivo {
+@media screen {
+  #root {
+    --dep-oro:linear-gradient(112deg,#ffdf55,#ffc928 70%,#ffe472);
+    --dep-noche:#06152d;
+    --dep-tinta:#07162e;
+    --dep-titulo:"Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+    --dep-bandas:url("data:image/webp;base64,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");
+  }
+  #root header.header-altamira-unificada {
+    background:linear-gradient(90deg,rgba(0,17,41,.12),rgba(0,17,41,.44)),var(--dep-bandas) right center/cover no-repeat,#051934!important;
+    border-bottom:2px solid #ffcf34!important;
+  }
+  #root .header-altamira-unificada .header-branding h1 {
+    color:white!important;-webkit-text-fill-color:white!important;
+    font:italic 900 clamp(15px,4.4vw,23px)/1.12 var(--dep-titulo)!important;
+    text-transform:uppercase!important;letter-spacing:-.025em;
+    text-shadow:0 2px 3px #031022!important;
+  }
+  #root main.container:is(.altamira-tema-corporativo,.altamira-portada-publica,.altamira-acceso-contenido) {
+    background:linear-gradient(180deg,transparent 0,#06152d 310px),linear-gradient(90deg,#06152d 15%,rgba(6,21,45,.64)),var(--dep-bandas) top right/auto 310px no-repeat,#06152d!important;
+  }
+  #root main.container :is(.section-title,.aviso-club-titulo,.info-card-title,.training-main-title,.auth-card h2,.altamira-modulo-controles > h3,.alta-publica-premium h2,.celebra-portada h2,.directiva-acordeon-titulo,.card > h3):not([class*="diploma" i] *,[aria-label="Carnet digital de jugador"] *,.altamira-hall-portada *) {
+    font-family:var(--dep-titulo)!important;font-style:italic!important;
+    font-weight:900!important;letter-spacing:-.025em;
+    text-transform:uppercase;line-height:1.18!important;overflow-wrap:anywhere;
+  }
+  #root main.container .section-header .section-title,
+  #root main.container .premios-navegacion > .section-title {
+    color:#ffda46!important;-webkit-text-fill-color:#ffda46!important;
+    text-shadow:0 2px 0 #03102b!important;
+  }
+  #root main.container .section-header {
+    border-bottom:1px solid #28538b!important;gap:8px!important;
+  }
+  #root main.container :is(.card,.auth-card,.altamira-modulo-controles,.directiva-grupo,.b3-ajustes,.celebra-portada,.altamira-celebra nav button,.altamira-panel-colaboradores):not([class*="diploma" i],[class*="diploma" i] *,[id*="diploma" i] *,[aria-label="Carnet digital de jugador"],[aria-label="Carnet digital de jugador"] *,.altamira-hall-portada,.altamira-hall-portada *,[class*="pizarra" i] *,.partido-card,.tag,.active,[aria-pressed="true"],[hidden]) {
+    background:linear-gradient(132deg,transparent 47%,#10448b 48% 56%,transparent 57% 63%,#1161be 64% 73%,transparent 74%) right top/52px 10px no-repeat,linear-gradient(130deg,#102e58,#051933 80%)!important;
+    border:1px solid #efc443!important;border-radius:13px 4px 13px 4px!important;
+    box-shadow:0 3px 8px #0003!important;
+  }
+  #root .navegacion-retorno > button,
+  #root main.container :is(.subtab,.category-pill,.premios-menu-accion,.directiva-acceso,.directiva-volver-panel,.auth-secondary-btn,.celebra-volver,.retos-tabs button,.premium-encuentro-tabs button,.celebra-buzon-tabs button,.home-secondary-btn):not(.yes,.no,.btn-danger,:disabled) {
+    background:#091e40!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+    border:1px solid #c1d3eb!important;border-radius:10px 3px!important;
+    font-family:var(--dep-titulo)!important;font-weight:800!important;font-style:italic!important;
+    white-space:normal!important;overflow-wrap:anywhere;
+  }
+  #root .navegacion-retorno > button {border-color:#ffcf34!important}
+  #root main.container :is(button.btn-primary,button.btn-rsvp,button.btn-secondary,.home-primary-btn,.altamira-acceso-entrar,.alta-confirmacion-accion,.patrocinadores-enviar-btn,.premios-boton-actualizar,.retos-celebrar-btn,.ap-primary,.club-date-confirm,.b3-ajustes button,[aria-label="Carnet digital de jugador"] > button,.premios-no-print > button,.altamira-modulo-controles > button,button[type="submit"]):not(.yes,.no,.btn-danger,.active,.category-pill,.subtab,.partido-card,.btn-genero,.auth-secondary-btn,[class*="danger"],[class*="retirar"],[class*="eliminar"],[aria-label^="Eliminar"],[aria-label^="Borrar"],[aria-pressed="false"],[role="switch"],[class*="pizarra" i] *,[class*="diploma" i] *,.celebra-cal-grid *,.club-date-grid *,:disabled),
+  #root main.container :is(.subtab,.category-pill,.premios-menu-accion,.retos-tabs button,.premium-encuentro-tabs button,.celebra-buzon-tabs button):is(.active,.selected,[aria-pressed="true"],[aria-selected="true"]),
+  #root :is(nav.bottom-nav .nav-btn.active,.altamira-nav-movil-btn.actual) {
+    background:var(--dep-oro)!important;color:var(--dep-tinta)!important;
+    -webkit-text-fill-color:var(--dep-tinta)!important;
+    border:1px solid #ffde5d!important;border-radius:11px 3px!important;
+    box-shadow:inset 0 -2px 0 #d09818!important;
+    font-family:var(--dep-titulo)!important;font-style:italic!important;font-weight:900!important;
+    white-space:normal!important;overflow-wrap:anywhere;
+  }
+  #root main.container :is(.subtabs,.category-bar,.retos-tabs,.celebra-buzon-tabs,.premium-encuentro-tabs) {
+    gap:8px!important;background:transparent!important;border-color:transparent!important;
+  }
+  #root main.container :is(.subtab,.premios-menu-accion,.btn-primary,.patrocinadores-enviar-btn,.premios-boton-actualizar,.home-primary-btn,.altamira-acceso-entrar) {
+    text-transform:uppercase;letter-spacing:-.025em;min-width:0;
+  }
+  #root :is(nav.bottom-nav,.altamira-nav-movil-fila,.altamira-nav-movil-extra) {background:#061831!important;border-top:1px solid #e6bf44!important}
+  #root :is(nav.bottom-nav .nav-btn.active,.altamira-nav-movil-btn.actual) :is(svg,span) {color:#07162e!important;-webkit-text-fill-color:#07162e!important}
+  #root .altamira-portada-saludo {
+    background:linear-gradient(100deg,#051933e8,#06152d70),var(--dep-bandas) right center/cover no-repeat!important;
+    border:1px solid #efc443!important;border-radius:13px 4px!important;
+  }
+  #root .altamira-cartel-cabecera, #root .altamira-accesos-rapidos button, #root .altamira-acceso-celebra {
+    font-family:var(--dep-titulo)!important;font-style:italic!important;font-weight:800!important;
+  }
+  #root .altamira-nav-movil-btn.actual *, #root main.container :is(.subtab.active,.category-pill.active,button.btn-primary:not(:disabled,.btn-danger)) :is(span,svg,strong) {
+    color:#07162e!important;-webkit-text-fill-color:#07162e!important;
+  }
+  #root main.container > footer {border-top:1px solid #dcb342!important}
+  #root main.container .card.aviso-club-urgente:has(.tag.urgent) {border-left:5px solid #ef343b!important}
+  #root main.container .tag.urgent {background:#be1427!important;color:#fff!important;border-radius:6px 2px!important;font-style:italic}
+  #root main.container [aria-label="Cambios de encuentros"] > article {
+    gap:8px!important;background:#071c38!important;border-radius:12px 3px!important;
+  }
+  #root main.container [aria-label="Cambios de encuentros"] > article > div:has(> strong + div + div) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  #root main.container [aria-label="Cambios de encuentros"] > article > div > strong {grid-column:1/-1}
+  #root main.container [aria-label="Cambios de encuentros"] > article > div > div {
+    padding:8px;background:#102947;border:1px solid #6f8eb6;border-radius:9px 3px;
+    font-weight:700;overflow-wrap:anywhere;
+  }
+  #root main.container [aria-label="Cambios de encuentros"] > article > div > div:last-child {
+    background:#08482e;border-color:#50dc91;color:#fff!important;-webkit-text-fill-color:#fff!important;
+  }
+  #root main.container [aria-label="Cambios de encuentros"] > article > button.btn-rsvp {width:100%;justify-content:center}
+}
+@media screen and (forced-colors:active) {
+  #root button,#root main.container :is(h1,h2,h3) {-webkit-text-fill-color:currentColor!important}
+}
+}
