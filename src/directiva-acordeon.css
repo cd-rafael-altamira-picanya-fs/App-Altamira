@@ -214,3 +214,11 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="li
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] { margin-bottom:0!important; padding-bottom:0!important; }
 html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="liga"]) footer { margin-top:8px!important; }
 }
+
+/* Liga: acabado corporativo de controles, sin cambiar permisos ni datos. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] :is(.subtabs,.liga-category-switcher) { gap:8px!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] :is(.subtabs,.liga-category-switcher) > button, html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] :is(button.btn-secondary,button.btn-primary,button.btn-rsvp), html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] .card button:not([role="switch"]):not([aria-expanded]) { background:#173454!important; color:#fff!important; -webkit-text-fill-color:#fff!important; border:1px solid #caaa35!important; border-radius:12px!important; min-height:44px!important; box-sizing:border-box!important; white-space:normal!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] :is(.subtabs,.liga-category-switcher) > button:is(.active,[aria-pressed="true"]), html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] .card button:is(.active,[aria-pressed="true"]) { background:#24496b!important; color:#f4d36a!important; -webkit-text-fill-color:#f4d36a!important; border-color:#f4d36a!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] button:disabled { opacity:.55!important; }
+}
