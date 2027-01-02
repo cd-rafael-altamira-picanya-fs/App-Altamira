@@ -396,3 +396,31 @@ html body #root main.altamira-tema-corporativo .inicio-modulos .b2-tecnico field
  padding-inline:7px!important; min-width:0; max-width:100%; box-sizing:border-box;
  }
 }
+
+/* Espacio de familias */
+html body #root main.altamira-tema-corporativo .espacio-familias .altamira-modulo {
+ background:transparent!important; border:0!important; box-shadow:none!important;
+ padding:0!important; margin:8px 0 12px!important; min-width:0;
+}
+html body #root main.altamira-tema-corporativo .espacio-familias fieldset {
+ min-inline-size:0; margin:0; padding:0; border:0;
+}
+#root .espacio-familias .altamira-modulo label {
+ display:grid; gap:6px; margin:12px 0; min-width:0;
+}
+html body #root main.altamira-tema-corporativo .espacio-familias :is(textarea,input:not([type])) {
+ display:block; box-sizing:border-box; width:100%; min-height:46px; padding:12px;
+ border:1px solid #d5b751!important; border-radius:12px; font-size:1rem;
+ background:#102846!important; color:white!important; -webkit-text-fill-color:white!important;
+}
+#root .espacio-familias textarea {min-height:132px;resize:vertical}
+#root .espacio-familias textarea::placeholder {color:#ceddf1!important;-webkit-text-fill-color:#ceddf1!important}
+html body #root main.altamira-tema-corporativo .espacio-familias :is(details,fieldset,.altamira-modulo) > button:not([class]) {
+ display:block; width:100%; margin:12px 0 8px!important; padding:12px!important;
+ min-height:46px; font-weight:700; white-space:normal; border-radius:12px!important;
+ border:1px solid #dfbf59!important; background:#18395e!important;
+ color:#ffe082!important; -webkit-text-fill-color:#ffe082!important;
+}
+#root .espacio-familias button:disabled {opacity:.68}
+#root .espacio-familias p:empty {display:none}
+#root .espacio-familias .altamira-modulo article {margin-block:12px; padding-top:10px; border-top:1px solid #627894}
