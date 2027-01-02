@@ -175,3 +175,24 @@ html body #root .directiva-volver-panel {
  html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] { margin-bottom:0!important; padding-bottom:0!important; }
  html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="avisos"]) footer { margin-top:8px!important; }
 }
+
+/* Separación exterior uniforme de las vistas deportivas, sin alterar tarjetas. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] > div:has(> .partidos-subtabs),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] > div:has(> .partidos-subtabs) > div:has(> .resultados-liga-panel),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-liga-panel > div:has(> .partido-card),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .control-asistencia-lista,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club div:has(> .partido-card) { display:grid!important; row-gap:8px!important; margin-block:0!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] > div:has(> .partidos-subtabs) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] > div:has(> .partidos-subtabs) > div:has(> .resultados-liga-panel) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-liga-panel > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-liga-panel > div:has(> .partido-card) > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .control-asistencia-lista > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club > :not(style),
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .calendario-club div:has(> .partido-card) > .partido-card { margin-block:0!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-liga-panel { display:grid!important; row-gap:8px!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-liga-panel > div:has(> .partido-card) { padding-block:0!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] { margin-bottom:0!important; padding-bottom:0!important; }
+html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="partidos"]) footer { margin-top:8px!important; }
+}
