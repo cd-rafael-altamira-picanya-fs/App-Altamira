@@ -83,8 +83,8 @@ export function PortadaDeportivaAltamira({perfil,partidos,esEquipoClub,normaliza
       </>}
     </article>;
     })}
+    <div className="portada-impacto-accesos"><button type="button" className="altamira-acceso-celebra" aria-label="Abrir Altamira Celebra" onClick={()=>onAbrir('cumpleanos')}><Cake size={24} aria-hidden="true"/><span>Altamira Celebra</span><ArrowRight size={18} aria-hidden="true"/></button>{(esGestor||esTecnico)&&<div className="altamira-accesos-rapidos">{accesos.map(([id,texto,Icono])=><button type="button" key={id} onClick={()=>onAbrir(id)}><Icono size={21} aria-hidden="true"/><span>{texto}</span>{id==='avisos'&&avisosSinLeer>0&&<small aria-label={avisosSinLeer+' avisos sin leer'}>{avisosSinLeer}</small>}</button>)}</div>}</div>
     {bloqueInicio}
-    <div className="portada-impacto-accesos"><h3>Accesos rápidos</h3><button type="button" className="altamira-acceso-celebra" aria-label="Abrir Altamira Celebra" onClick={()=>onAbrir('cumpleanos')}><Cake size={24} aria-hidden="true"/><span>Altamira Celebra</span><ArrowRight size={18} aria-hidden="true"/></button><div className="altamira-accesos-rapidos">{accesos.map(([id,texto,Icono])=><button type="button" key={id} onClick={()=>onAbrir(id)}><Icono size={21} aria-hidden="true"/><span>{texto}</span>{id==='avisos'&&avisosSinLeer>0&&<small aria-label={avisosSinLeer+' avisos sin leer'}>{avisosSinLeer}</small>}</button>)}</div></div>
     {ultimo&&<article className="portada-impacto-ultimo">
       <div className="portada-impacto-ultimo-cabecera"><h3>{ultimo.marcador?'Último resultado':'Último partido'}</h3><span>{ultimo.p.categoria}</span></div>
       <div className="portada-impacto-ultimo-equipos">
