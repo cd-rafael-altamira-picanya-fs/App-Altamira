@@ -13163,6 +13163,16 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 .header-altamira-unificada .header-actions button { min-height: 40px; max-width: 100%; }
 .bottom-nav .nav-btn { min-height: 44px; }
 }
+
+@media screen and (max-width:600px){
+html body #root .header-altamira-unificada{padding:8px 12px!important;gap:8px!important;}
+html body #root .header-altamira-unificada .header-branding h1{font-size:1.05em!important;margin:0!important;line-height:1.2!important;}
+html body #root .header-altamira-unificada .header-subtitle{margin:2px 0!important;line-height:1.2!important;}
+html body #root .header-altamira-unificada .header-usuario{margin:4px 0 0!important;line-height:1.25!important;}
+html body #root .header-altamira-unificada .header-actions{gap:6px!important;margin-block:4px!important;}
+html body #root .header-altamira-unificada .header-actions button{min-height:44px!important;}
+html body #root .header-altamira-unificada .header-actions .admin-btn:not(.header-profile-initials){background:#173454!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;}
+}
 `}</style>
         {escudoCargado ? (
           <img
@@ -13468,7 +13478,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
         {tab === 'inicio' && (
           <section className="home-hero altamira-inicio-privado portada-impacto-privada">
             <div className="home-hero-inner">
-              <style>{`@media screen{html body #root main.altamira-tema-corporativo .altamira-inicio-privado .btn-rsvp:not(:disabled){background:#173454!important;border:1px solid #caaa35!important;color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:44px;border-radius:10px!important;}html body #root .altamira-inicio-privado .home-hero-inner{gap:12px!important;}html body #root .altamira-inicio-privado .home-primary-btn{background:#173454!important;border:1px solid #caaa35!important;color:#fff!important;-webkit-text-fill-color:#fff!important;}}`}</style><AjustesAccesibilidadAltamira/>
+              <style>{`@media screen{html body #root main.altamira-tema-corporativo .altamira-inicio-privado .btn-rsvp:not(:disabled){background:#173454!important;border:1px solid #caaa35!important;color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:44px;border-radius:10px!important;}html body #root .altamira-inicio-privado .home-hero-inner{gap:12px!important;}html body #root .altamira-inicio-privado .b3-ajustes:not([open]){padding:0!important;margin:0 0 6px!important;}html body #root .altamira-inicio-privado .b3-ajustes>summary{padding:10px 12px!important;min-height:44px;box-sizing:border-box;font-size:.9em;line-height:1.3;}html body #root .altamira-inicio-privado .espacio-familias{padding:0!important;margin:8px 0!important;border-radius:12px!important;} html body #root .altamira-inicio-privado .home-primary-btn{background:#173454!important;border:1px solid #caaa35!important;color:#fff!important;-webkit-text-fill-color:#fff!important;}}`}</style><AjustesAccesibilidadAltamira/>
               <h2 className="portada-impacto-inicio-titulo" style={{margin:"4px 0",fontSize:"1.15em"}}>Inicio<span> · Altamira</span></h2>
               {sesionIniciada && perfil&&<PortadaDeportivaAltamira perfil={perfil} partidos={partidosLista} esEquipoClub={esNombreEquipoAltamira} normalizarCategoria={normalizarCategoria} nombreClub={NOMBRE_CLUB_APP} esGestor={Boolean(isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} esTecnico={esEntrenador(perfil)} avisosSinLeer={resumenPanelDirectiva.avisosSinLeer}
                 bloqueInicio={<>
