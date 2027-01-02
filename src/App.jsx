@@ -17445,7 +17445,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                     </div>
                     <button type="button" onClick={descargarCarnetPersonal} disabled={descargandoCarnet} aria-busy={descargandoCarnet} style={{display:'block',margin:'10px auto',color:'#f4d36a',background:'#193c65',border:'1px solid #caaa35',borderRadius:8,padding:'10px 14px'}}>{descargandoCarnet?'Preparando carnet…':'Descargar carnet (PNG)'}</button>
                     <small style={{display:'block',textAlign:'center'}}>Copia personal: guárdala en un lugar privado.</small>
-                    {archivoCarnet?.uid===uid&&archivoCarnet?.numero===numeroCarnet?.numero&&archivoCarnet?.temporada===temporadaCarnet&&perfil?.authUid===uid&&auth.currentUser?.uid===uid&&typeof navigator.share==='function'&&navigator.canShare?.({files:[archivoCarnet.file]})&&<button type="button" className="subtab" onClick={compartirCarnetPersonal}>Guardar o compartir PNG</button>}
+                    {archivoCarnet?.uid===uid&&archivoCarnet?.numero===numeroCarnet?.numero&&archivoCarnet?.temporada===temporadaCarnet&&perfil?.authUid===uid&&auth.currentUser?.uid===uid&&typeof navigator.share==='function'&&navigator.canShare?.({files:[archivoCarnet.file]})&&<button type="button" onClick={compartirCarnetPersonal} style={{display:"block",margin:"10px auto",color:"#f4d36a",WebkitTextFillColor:"#f4d36a",background:"#193c65",border:"1px solid #caaa35",borderRadius:8,padding:"10px 14px",minHeight:44}}>Guardar o compartir PNG</button>}
                     {errorDescargaCarnet&&<p role="alert">{errorDescargaCarnet}</p>}
                     <p style={{fontSize:12,textAlign:'center',marginTop:14,color:'#dbe7f5'}}>Identificación interna del club · No sustituye la licencia federativa ni acredita su vigencia.</p>
                   </section>
@@ -17458,7 +17458,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       return <div key={t} style={{padding:12,marginTop:8,border:'1px solid #caaa35',borderRadius:10}}>
         <strong style={{color:'#f4d36a'}}>Temporada {t}</strong>
         <p>Reconocimientos registrados: {premios.length}</p>
-        {t===temporada&&<><p>Categoría actual: {perfil?.categoria||'Sin asignar'}</p><p>Partidos acreditados: {estadisticas?.actas?estadisticas.partidos:'Sin datos suficientes'}</p><p>Goles acreditados: {estadisticas?.goles??'Sin datos suficientes'}</p></>}
+        {t===temporada&&<><p>Categoría actual: {perfil?.categoria||'Sin asignar'}</p><p>Partidos acreditados: {estadisticas?.actas?estadisticas.partidos:'—'}</p><p>Goles acreditados: {estadisticas?.goles??'—'}</p></>}
       </div>;
     })}
     <div style={{padding:12,margin:'12px 0',border:'1px solid #caaa35',borderRadius:10}}>
