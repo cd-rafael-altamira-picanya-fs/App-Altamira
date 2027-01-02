@@ -5509,8 +5509,10 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     const titular = titulares.length === 1, suplente = !titular;
     const ficha = titulares[0] || suplentes[0];
     const comprobarGol = ficha.participacion==='no_disputada' || (suplente && !ficha.participacion);
-    const anotaciones = comprobarGol
-      ? minutosGolAcreditado(p,ficha,perfil) : minutosDelJugador(p,lado,n=>normal(n)===nombre);
+    const candidatosActa=plantilla.filter(j=>convocatoriaCompatible(p,j));
+    const coincideGol=(n,d)=>{const v=resolverIdentidadJugador({nombre:n,categoria:perfil.categoria,dorsal:d},candidatosActa,normalizarCategoria);return Boolean(v.jugador&&String(v.jugador.id||'')&&String(v.jugador.id)===String(plantilla.find(j=>normal(j.nombre)===nombre)?.id||''));};
+    const anotaciones = comprobarGol && !titular
+      ? minutosGolAcreditado(p,ficha,perfil) : minutosDelJugador(p,lado,coincideGol);
     const porGol = comprobarGol && anotaciones?.length>0;
     const participacion = porGol || Number(ficha.minutosDisputados)>0 || (titular && !ficha.titularidadEnRevision) ? 'confirmada' : ficha.participacionEnRevision ? null : ficha.participacion || null;
     const minutosDisputados = Number.isFinite(ficha?.minutosDisputados)?ficha.minutosDisputados:null;
@@ -17218,7 +17220,7 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
     if(presencias>1)continue;
     const presenciaIdentificada=presencias===1;
     const ficha=presenciaIdentificada?(titulares[0]||suplentes[0]):null;
-    const minutos=ficha?.participacion==='no_disputada'
+    const minutos=ficha?.participacion==='no_disputada' && titulares.length!==1
       ? minutosGolAcreditado(p,ficha,jugador) : minutosDelJugador(p,lado,(n,d)=>identifica(n,p,d));
     const goles=minutos?.length ?? null;
     if(!presenciaIdentificada&&!(goles>0))continue;
