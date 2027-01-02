@@ -249,7 +249,7 @@ export default function PantallaDetallePartidoSeleccionado({
             </div>
           </div>
           <nav className="premium-encuentro-tabs" aria-label="Secciones de la ficha">
-            {pestanasDisponibles.map(({id,label,Icono})=><button key={id} type="button" aria-pressed={seccionActiva===id} onClick={()=>setSeccionActiva(id)}><Icono size={17} aria-hidden="true"/><span>{label}</span></button>)}
+            {pestanasDisponibles.map(({id,label,Icono})=><button key={id} type="button" aria-pressed={seccionActiva===id} aria-expanded={id==='info' ? seccionActiva===id : undefined} onClick={()=>setSeccionActiva(actual=>id==='info' && actual===id ? null : id)}><Icono size={17} aria-hidden="true"/><span>{label}</span>{id==='info'&&<span aria-hidden="true" style={{marginLeft:'auto',width:8,height:8,flexShrink:0,borderRight:'2px solid currentColor',borderBottom:'2px solid currentColor',transform:seccionActiva===id?'rotate(225deg)':'rotate(45deg)'}}/>}</button>)}
           </nav>
         </header>
         <div className="premium-encuentro-cuerpo">
