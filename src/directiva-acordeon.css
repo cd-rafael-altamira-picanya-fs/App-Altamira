@@ -163,3 +163,15 @@ html body #root .directiva-volver-panel {
  html body #root main[data-vista-altamira="avisos"] .training-main-title { margin-bottom:8px!important; }
  html body #root:has(main[data-vista-altamira="avisos"]) footer { margin-top:8px!important; }
 }
+
+@media screen {
+ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] > div:has(> .club-themed-tabs) > :is(.section-header,.club-themed-tabs,.card,.notificaciones-centro),
+ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] .notificaciones-centro > *,
+ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] .training-main-title,
+ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] .training-main-title + div > section { margin-top:0!important; margin-bottom:0!important; }
+ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] > div:has(> .club-themed-tabs),
+ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] .notificaciones-centro,
+ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] .training-main-title + div { row-gap:8px!important; }
+ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="avisos"] { margin-bottom:0!important; padding-bottom:0!important; }
+ html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="avisos"]) footer { margin-top:8px!important; }
+}
