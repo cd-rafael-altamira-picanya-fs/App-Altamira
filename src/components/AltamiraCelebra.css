@@ -23,3 +23,46 @@
 .altamira-celebra nav[aria-label="Apartados de cumpleaños"]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row;align-items:stretch;gap:10px}
 .altamira-celebra nav[aria-label="Apartados de cumpleaños"]>button:not(.celebra-admin){grid-column:auto!important;width:100%!important;min-width:0!important;max-width:none!important;min-height:120px;align-self:stretch;box-sizing:border-box;margin:0!important;white-space:normal}
 .altamira-celebra nav[aria-label="Apartados de cumpleaños"]>button.celebra-admin{grid-column:1/-1!important;width:100%!important;max-width:none!important;margin:0!important}
+
+/* Altamira Celebra: un solo espacio entre bloques y accesos. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] {
+  --celebra-espacio:8px;
+  padding-top:0!important;
+  row-gap:0!important;
+}
+html body #root:has(main[data-vista-altamira="cumpleanos"]) .navegacion-retorno {
+  padding-block:8px!important;
+}
+html body #root:has(main[data-vista-altamira="cumpleanos"]) .navegacion-retorno > button.btn-rsvp,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra .celebra-volver {
+  background:#153252!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  border:1px solid #caaa35!important;
+  border-radius:12px!important;
+  margin-block:0!important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra > .celebra-contenido {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr);
+  margin-block:0!important;
+  gap:var(--celebra-espacio)!important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra > *,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra > .celebra-contenido > *,
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra nav[aria-label="Apartados de cumpleaños"] > button {
+  margin-block:0!important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra nav[aria-label="Apartados de cumpleaños"],
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra .celebra-contenido :is(.card,.form-box,.celebra-calendario,.celebra-permiso-calendario) {
+  gap:var(--celebra-espacio)!important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] .altamira-celebra > footer {
+  padding-block:0!important;
+}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="cumpleanos"] > footer {
+  margin-top:var(--celebra-espacio)!important;
+}
+}
