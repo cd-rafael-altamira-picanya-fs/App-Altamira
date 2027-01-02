@@ -1,3 +1,4 @@
+import {informeEntrenador} from '../inicio-deportivo.js';
 import ClubDate from './ClubDate.jsx';
 import ClubSelect from './ClubSelect.jsx';
 import { auth } from '../firebase';
@@ -95,11 +96,11 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
   actualizar(r=>({...r,sesiones:[...r.sesiones,{id:crypto.randomUUID(),fecha:sesion.fecha,hora:sesion.hora,lugar:texto(sesion.lugar),objetivo:texto(sesion.objetivo,200),previstos,asistentes:null,evaluacion:null}]}));
   setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('Convocatoria preparada. No se ha enviado ninguna notificación.');
  }
- function exportar(){
+ function exportar(copia=false){
   try{
-   const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,categoria,...registro,balance},null,2)],{type:'application/json'}));
-   const a=document.createElement('a');a.href=url;a.download='altamira-entrenador-'+categoria.replace(/[^a-z0-9]+/gi,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-   setMensaje('Se ha solicitado la descarga del informe de '+categoria+'.');
+   const url=URL.createObjectURL(new Blob([copia?JSON.stringify({version:1,categoria,...registro,balance},null,2):informeEntrenador(categoria,registro,balance)],{type:copia?'application/json':'text/plain;charset=utf-8'}));
+   const a=document.createElement('a');a.href=url;a.download='altamira-entrenador-'+categoria.replace(/[^a-z0-9]+/gi,'-')+(copia?'.json':'.txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   setMensaje((copia?'Copia JSON':'Informe de texto')+' solicitado para '+categoria+'.');
   }catch{setMensaje('No se pudo preparar la descarga.');}
  }
  return h('section',{style:{background:'#142740',color:'#fff',padding:12,border:'1px solid #d4af37',borderRadius:12,marginTop:12,textAlign:'left'}},
@@ -134,7 +135,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
     !registro.sesiones.length&&h('p',null,'No hay entrenamientos que evaluar.')),
    panel('Resumen de actividad del entrenador',
     h('ul',null,h('li',null,'Convocatorias preparadas: '+balance.convocadas),h('li',null,'Asistencias registradas: '+balance.registradas),h('li',null,'Total asistentes / previstos registrados: '+balance.asistentes+' / '+balance.previstos),h('li',null,'Entrenamientos evaluados: '+balance.evaluadas),h('li',null,'Material pendiente de revisión: '+registro.material.filter(x=>x.estado!=='Disponible').length),h('li',null,'Preparación del partido: '+registro.preparacion.length+' / '+checklistPartido.length)),
-    boton('Descargar informe de la categoría',exportar)),
+    boton('Descargar informe de la categoría',()=>exportar()),boton('Guardar copia JSON',()=>exportar(true))),
    panel('Preparación previa al partido',
     campo('Fecha del encuentro',{type:'date',value:registro.fechaPartido,onChange:e=>{const v=e.target.value;if(!v||fechaValida(v))actualizar(r=>({...r,fechaPartido:v,preparacion:[]}));}}),
     campo('Rival',{value:registro.rival,maxLength:100,onChange:e=>{const v=e.target.value;actualizar(r=>({...r,rival:v,preparacion:[]}));}}),

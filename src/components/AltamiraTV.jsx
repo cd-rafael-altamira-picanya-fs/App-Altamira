@@ -1,3 +1,4 @@
+import {CATEGORIAS_TECNICAS} from '../trabajo-tecnico.js';
 import ClubSelect from './ClubSelect.jsx';
 import React,{useState} from 'react';
 // Catálogo público: incorporar únicamente vídeos con autorización expresa de publicación pública.
@@ -8,7 +9,7 @@ export default function AltamiraTV({videos=catalogoPublicoAltamiraTV,puedeVer=fa
  const [filtro,setFiltro]=useState(''),[categoria,setCategoria]=useState(''),[seleccion,setSeleccion]=useState(null),[error,setError]=useState(false);
  if(!puedeVer)return null;
  const autorizados=[...new Map((Array.isArray(videos)?videos:[]).filter(v=>v?.id&&v.autorizado===true&&v.publicacionPublica===true&&urlSegura(v.url)).map(v=>[String(v.id),v])).values()];
- const categorias=[...new Set(autorizados.map(v=>v.categoria).filter(Boolean))].sort();
+ const categorias=[...new Set([...CATEGORIAS_TECNICAS,...autorizados.map(v=>v.categoria).filter(Boolean)])];
  const lista=autorizados.filter(v=>(!categoria||v.categoria===categoria)&&normalizar([v.titulo,v.descripcion,v.categoria].join(' ')).includes(normalizar(filtro.trim()))).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
  const activo=lista.find(v=>String(v.id)===seleccion);
  function limpiarSeleccion(){setSeleccion(null);setError(false);}

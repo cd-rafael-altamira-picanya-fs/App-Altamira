@@ -363,3 +363,36 @@ html body #root main.altamira-tema-corporativo button.altamira-acceso-celebra sp
 .b2-tecnico button[aria-label^="Mover ficha"] + button {margin-left:4px!important}
 .b2-tecnico button:disabled {opacity:.65}
 .b2-tecnico [role=status]:empty {display:none}
+
+/* Cuaderno del entrenador y secciones anidadas en Inicio */
+html body #root main.altamira-tema-corporativo .inicio-modulos .b2-tecnico fieldset {
+ min-inline-size:0; border:0; margin:0; padding:0; width:100%;
+}
+html body #root main.altamira-tema-corporativo .inicio-modulos details > summary {
+ display:flex!important; list-style:none!important; align-items:center; gap:10px;
+ min-height:46px; padding:10px 12px; cursor:pointer; text-align:left;
+ border:1px solid #aa934d; border-radius:12px; background:#17375a;
+ color:#ffdf80!important; -webkit-text-fill-color:#ffdf80!important;
+ margin:8px 0; overflow-wrap:anywhere; line-height:1.35;
+}
+.inicio-modulos details > summary::-webkit-details-marker {display:none}
+.inicio-modulos details > summary::after {
+ content:''; margin-left:auto; flex:none; width:9px; height:9px;
+ border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.inicio-modulos details[open] > summary::after {transform:rotate(225deg)}
+#root .inicio-modulos .b2-tecnico fieldset ul {padding-inline-start:1.3em; margin:12px 0}
+#root .inicio-modulos .b2-tecnico fieldset li {margin-bottom:6px}
+html body #root main.altamira-tema-corporativo .inicio-modulos .b2-tecnico fieldset input:not([type=checkbox]):not([type=hidden]) {
+ width:100%; min-width:0; box-sizing:border-box; min-height:44px;
+ font-size:1rem; border:1px solid #cfb55b!important; border-radius:10px;
+ padding:8px 10px; background:#122b4b!important; color:white!important;
+ -webkit-text-fill-color:white!important; color-scheme:dark;
+}
+@media(max-width:540px){
+ html body #root main.altamira-tema-corporativo .inicio-modulos,
+ html body #root main.altamira-tema-corporativo .inicio-modulos .b2-tecnico,
+ html body #root main.altamira-tema-corporativo .inicio-modulos .b2-tecnico .altamira-modulo {
+ padding-inline:7px!important; min-width:0; max-width:100%; box-sizing:border-box;
+ }
+}

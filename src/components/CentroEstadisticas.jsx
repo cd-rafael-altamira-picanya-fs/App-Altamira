@@ -1,3 +1,4 @@
+import {CATEGORIAS_TECNICAS} from '../trabajo-tecnico.js';
 import ClubSelect from './ClubSelect.jsx';
 import React,{useMemo,useState} from 'react';
 import {BarChart3,CalendarDays,Target,ShieldCheck,TrendingUp,RotateCcw} from 'lucide-react';
@@ -19,7 +20,7 @@ export default function CentroEstadisticas({partidos=[],puedeVer=false}){
  const [categoriaElegida,setCategoria]=useState(''),[periodoElegido,setPeriodo]=useState('');
  const {partidos:unicos,conflictos}=useMemo(()=>prepararResultadosVisuales(puedeVer?partidos:[]),[partidos,puedeVer]);
  if(!puedeVer)return null;
- const categorias=[...new Set(unicos.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ const categorias=CATEGORIAS_TECNICAS;
  const categoria=categorias.includes(categoriaElegida)?categoriaElegida:'';
  const meses=[...new Set(unicos.filter(p=>!categoria||p.categoria===categoria).map(p=>p.mes).filter(Boolean))].sort().reverse();
  const periodo=meses.includes(periodoElegido)&&categoria===categoriaElegida?periodoElegido:'';
@@ -36,7 +37,7 @@ export default function CentroEstadisticas({partidos=[],puedeVer=false}){
   <header className="b1-estad-cabecera"><span className="b1-estad-icono"><BarChart3 size={25} aria-hidden="true"/></span><div><h3>Centro de estadísticas</h3><p>Resultados oficiales recibidos de la FFCV</p></div></header>
   <div className="b1-estad-filtros">
    <label>Categoría <ClubSelect value={categoria} onChange={ev=>{setCategoria(ev.target.value);setPeriodo('');}}><option value="">Todas</option>{categorias.map(cat=><option key={cat} value={cat}>{cat}</option>)}</ClubSelect></label>
-   <label>Mes <ClubSelect value={periodo} onChange={ev=>setPeriodo(ev.target.value)}><option value="">Todos</option>{meses.map(m=><option key={m} value={m}>{mesTexto(m)}</option>)}</ClubSelect></label>
+   <label>Mes <ClubSelect disabled={!meses.length} value={periodo} onChange={ev=>setPeriodo(ev.target.value)}><option value="">Todos</option>{meses.map(m=><option key={m} value={m}>{mesTexto(m)}</option>)}</ClubSelect></label>
    <button type="button" className="b1-estad-reset" disabled={!categoriaElegida&&!periodoElegido} onClick={()=>{setCategoria('');setPeriodo('');}}><RotateCcw size={16} aria-hidden="true"/> Limpiar filtros</button>
   </div>
   <p role="status" aria-live="polite">{pj} {pj===1?'partido oficial':'partidos oficiales'} en la selección{categoria?' · '+categoria:''}{periodo?' · '+mesTexto(periodo):''}.</p>
