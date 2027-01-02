@@ -17402,7 +17402,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       const url=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=url;enlace.download='carnet-altamira.png';document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch{setErrorDescargaCarnet('No se pudo descargar el carnet. Inténtalo de nuevo.');}finally{descargaCarnetEnCurso.current=false;setDescargandoCarnet(false);}
   }
-  const estadisticas=React.useMemo(()=>estado.vinculado?estadisticasCarnetActas(partidos,plantillaCarnet,estado.jugadorId,temporada):null,[estado.vinculado,estado.jugadorId,partidos,plantillaCarnet,temporada]);
+  const estadisticas=React.useMemo(()=>{if(!estado.vinculado)return null;const base=estadisticasCarnetActas(partidos,plantillaCarnet,estado.jugadorId,temporada);if(!base)return null;const golesFicha=detalles?.get?.(String(estado.jugadorId));const totalFicha=Array.isArray(golesFicha)?golesFicha.length:0;return totalFicha>0?{...base,goles:Math.max(base.goles??0,totalFicha)}:base;},[estado.vinculado,estado.jugadorId,partidos,plantillaCarnet,temporada,detalles]);
   const temporadasCarrera=Array.from(new Set([temporada,...estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&/^\d{4}\/\d{2}$/.test(String(p.temporada))).map(p=>p.temporada)])).filter(Boolean).sort().reverse();
   return <>{perfil&&(
                   <section className="card" aria-label="Carnet digital de jugador" style={{background:'linear-gradient(145deg,#102b4e,#07172c)',border:'2px solid #CAAA35',borderRadius:16,padding:18,color:'#fff',margin:'12px 0',overflowWrap:'anywhere'}}>
