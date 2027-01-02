@@ -192,4 +192,11 @@ const altaPublicaCss = `
 .alta-publica-premium .alta-bloque p,.alta-publica-premium .alta-envio p{padding:10px!important;margin:8px 0!important}
 body:has(.alta-publica-premium) .navegacion-retorno .btn-rsvp{background:#173454!important;color:#fff!important;border:1px solid #caaa35!important}
 body:has(.alta-publica-premium) .nav-publica .nav-btn{min-height:44px;padding-block:6px!important}
+/* Eliminar márgenes globales de section y form que amplían los huecos. */
+.alta-publica-premium.alta-publica-premium .alta-form{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:0!important;margin:8px 0 0!important}
+.alta-publica-premium.alta-publica-premium .alta-form > :is(.alta-bloque,.alta-progreso,.alta-envio){margin:0!important;margin-block:0!important;padding:12px!important;width:100%!important;max-width:none!important;border:1px solid #caaa35!important;box-sizing:border-box}
+.alta-publica-premium.alta-publica-premium .alta-bloque > div[style*="grid"]{gap:10px!important}
+.alta-publica-premium.alta-publica-premium .alta-bloque > div[style*="grid"] > label{margin:0!important;gap:6px!important}
+.alta-publica-premium.alta-publica-premium .alta-bloque input:not([type=checkbox]):not([type=radio]),.alta-publica-premium.alta-publica-premium .alta-bloque select{min-height:46px!important;box-sizing:border-box!important}
+
 `;
