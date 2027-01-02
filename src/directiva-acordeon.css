@@ -347,3 +347,15 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="pe
 html body #root:has(main[data-vista-altamira="perfil"]) .navegacion-retorno > button.btn-rsvp {background:#153252!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;border-radius:12px!important;}
 html body #root:has(main[data-vista-altamira="perfil"]) footer {margin-top:8px!important;}
 }
+
+/* Separación real entre bloques de Operación Gloria y ADN personal. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-retos-colectivos {display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;align-content:start!important;gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-retos-colectivos > :not(style) {margin-block:0!important;min-width:0;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-retos-colectivos :is(section,div):has(> article.retos-logro) {gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-retos-colectivos :is(section,div):has(> section + section) {display:grid!important;gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-retos-colectivos :is(section,div):has(> section + section) > section {margin-block:0!important;}
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="premios"] .premios-navegacion .altamira-retos-colectivos :is(.retos-tabs,.retos-stats) {gap:8px!important;}
+html body #root main.container.altamira-tema-corporativo :is(section,div):has(> section[aria-label="ADN de campeones"]) > section[aria-label="ADN de campeones"] {margin-block:0 8px!important;}
+html body #root main.container.altamira-tema-corporativo :is(section,div):has(> section[aria-label="ADN de campeones"]) > section[aria-label="ADN de campeones"] + article {margin-block:0 8px!important;}
+}
