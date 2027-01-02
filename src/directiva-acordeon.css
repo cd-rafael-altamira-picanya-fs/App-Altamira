@@ -129,3 +129,14 @@ html body #root .directiva-volver-panel {
  html body #root:has(main[data-vista-altamira="avisos"]) .navegacion-retorno .btn-rsvp,
  html body #root main[data-vista-altamira="avisos"] .btn-rsvp { background:#173454!important; color:#fff!important; -webkit-text-fill-color:#fff!important; border:1px solid #caaa35!important; border-radius:12px!important; }
 }
+
+/* Ajuste visual de Notificaciones y separación uniforme. */
+@media screen {
+ html body #root main[data-vista-altamira="avisos"] .notificaciones-centro { gap:4px!important; margin-top:4px!important; }
+ html body #root main[data-vista-altamira="avisos"] .notificaciones-centro > .card { margin:0 0 4px!important; }
+ html body #root main[data-vista-altamira="avisos"] .notificaciones-centro .tag { background:#173454!important; color:#fff!important; -webkit-text-fill-color:#fff!important; border:1px solid #caaa35!important; }
+ html body #root main[data-vista-altamira="avisos"] .notificaciones-centro button.btn-rsvp:disabled { background:#173454!important; color:#fff!important; -webkit-text-fill-color:#fff!important; border:1px solid #caaa35!important; opacity:.55!important; cursor:not-allowed; }
+ html body #root main[data-vista-altamira="avisos"] .section-header,
+ html body #root main[data-vista-altamira="avisos"] .subtabs { margin-bottom:4px!important; }
+ html body #root:has(main[data-vista-altamira="avisos"]) footer { margin:4px auto 0!important; padding:4px 12px!important; }
+}
