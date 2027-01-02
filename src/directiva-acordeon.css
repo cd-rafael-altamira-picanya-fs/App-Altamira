@@ -204,3 +204,13 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="pa
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .partidos-subtabs > button.active, html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-filtro-equipos > button.active { background:#24496b!important; color:#f4d36a!important; -webkit-text-fill-color:#f4d36a!important; }
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .partidos-subtabs > button:last-child:nth-child(odd) { grid-column:1/-1!important; }
 }
+
+/* Liga: separación exterior uniforme en las tres vistas y todas las categorías. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) { display:grid!important; row-gap:8px!important; margin-block:0!important; min-width:0!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > :not(style) { margin-block:0!important; min-width:0; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > .subtabs, html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > .liga-category-switcher { gap:8px!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > .subtabs > button, html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] > div:has(> .liga-category-switcher) > .liga-category-switcher > button { margin:0!important; min-width:0!important; white-space:normal!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="liga"] { margin-bottom:0!important; padding-bottom:0!important; }
+html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="liga"]) footer { margin-top:8px!important; }
+}
