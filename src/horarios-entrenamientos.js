@@ -1,18 +1,13 @@
 // Cada día se expresa como en Date.getDay(). La tabla y la agenda leen los mismos turnos.
 export const ENTRENOS = [
   {
-    sede: 'Colegio Baladre',
+    sede: 'Polideportivo de Picanya',
     grupos: [
       { dias: [2, 4], sesiones: [
         { clave: 'prebenjamin', categoria: 'Prebenjamín', horario: '17:30 - 18:30' },
         { clave: 'benjamin', categoria: 'Benjamín', horario: '17:30 - 18:45' },
         { clave: 'alevin', categoria: 'Alevín', horario: '18:00 - 19:30' }
-      ] }
-    ]
-  },
-  {
-    sede: 'Polideportivo de Picanya',
-    grupos: [
+      ] },
       { dias: [1, 3], sesiones: [
         { clave: 'juvenil', categoria: 'Juvenil', horario: '18:00 - 20:00' }
       ] },

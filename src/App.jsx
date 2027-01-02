@@ -6400,21 +6400,21 @@ const PABELLONES = [
 ];
 
 function HorariosEntrenamientosUnificados() {
-  return <div style={{display:'grid',gap:12,minWidth:0}}>
+  return <div style={{display:'grid',gap:8,minWidth:0}}>
     {ENTRENOS.map(({sede,grupos}) => (
-      <section key={sede} aria-label={sede} style={{background:'#11294b',border:'1px solid #caaa35',borderRadius:16,padding:14,color:'#fff',minWidth:0}}>
-        <h3 style={{fontWeight:800,fontSize:'1.06em',color:'#f4d36a',margin:0}}>{sede}</h3>
-        {grupos.map(({dias,sesiones}) => (
-          <div key={dias.join('-')} style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:10}}>
-            <div style={{fontWeight:800,color:'#f4d36a',marginBottom:4}}>{diasEntrenamiento(dias)}</div>
-            {sesiones.map(({clave,categoria,horario},i) => (
-              <div key={clave} style={{display:'flex',flexWrap:'wrap',alignItems:'baseline',justifyContent:'space-between',gap:'2px 8px',padding:'7px 0',borderTop:i?'1px solid rgba(255,255,255,.1)':'none'}}>
-                <span style={{color:clave==='valenta'?'#f3a8cf':'#fff'}}>{categoria}</span>
-                <strong style={{whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',marginLeft:'auto',color:'#fff'}}>{horario}</strong>
-              </div>
-            ))}
+      <section key={sede} aria-label={sede} style={{display:'grid',gap:8}}>
+        <h3 style={{color:'#f4d36a',margin:0}}>{sede}</h3>
+        <a href={construirUrlGoogleMapsPartido(sede === 'Polideportivo de Picanya' ? 'Polideportivo de Picanya Pista Techada' : sede)}
+          target="_blank" rel="noopener noreferrer" style={{color:'#9edaff',fontWeight:700}}>Cómo llegar · Google Maps ↗</a>
+        {grupos.flatMap(({dias,sesiones}) => sesiones.map(({clave,categoria,horario}) => (
+          <div key={clave} style={{borderTop:'1px solid #547092',paddingTop:8}}>
+            <div style={{display:'flex',flexWrap:'wrap',justifyContent:'space-between',gap:8}}>
+              <strong style={{color:clave==='valenta'?'#f3a8cf':'#fff'}}>{categoria}</strong>
+              <strong style={{fontVariantNumeric:'tabular-nums'}}>{horario}</strong>
+            </div>
+            <small>{diasEntrenamiento(dias)}</small>
           </div>
-        ))}
+        )))}
       </section>
     ))}
   </div>;
@@ -13508,38 +13508,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           <div>
             <div className="section-header partidos-section-header">
               <h2 className="section-title"><Calendar size={19} /> Partidos y Asistencia</h2>
-              <button
-                type="button"
-                className="btn-rsvp partidos-sync-button"
-                title="Sincronizar las cinco categorías desde la FFCV"
-                onClick={actualizarActasCompeticiones}
-                disabled={actualizandoPartidosFfcv || Boolean(progresoActasCompleto) || consultaArchivo?.leyendo}
-              >
-                <RefreshCw size={14} /> {progresoActasCompleto ? (progresoActasCompleto.actual === 0 ? 'Sincronizando calendario y clasificación…' : progresoActasCompleto.actual+'/5 · '+progresoActasCompleto.categoria+' · '+(progresoActasCompleto.detalle||'Preparando')) : 'Sincronizar las 5 categorías'}
-              </button>
             </div>
-
-            {gestionPremiosVisible&&<div style={{margin:'8px 0 12px'}}>
-              <button type="button" className="btn-rsvp" onClick={consultarArchivoClub}
-                disabled={revisandoActas||actualizandoClasificacionLiga} aria-busy={Boolean(consultaArchivo?.leyendo)}>
-                {consultaArchivo?.leyendo?'Consultando Firebase…':'Recuperar actas de Firebase'}
-              </button>
-              {consultaArchivo?.cuenta===cuentaLiga&&consultaArchivo.lineas&&
-                <div role="status" className="info-card-sub" style={{marginTop:8,color:'#fff',whiteSpace:'pre-line',overflowWrap:'anywhere'}}>
-                  {consultaArchivo.lineas.join('\n')}
-                </div>}
-            </div>}
-                        {progresoActasCompleto&&<div role="status" aria-live="polite" style={{margin:"10px 0",color:"#fff"}}>
-                          <IndicadorSincronizacion general={{nombre:progresoActasCompleto.categoria||"FFCV",estado:"procesando"}}/>
-                          <div>{progresoActasCompleto.categoria} · {progresoActasCompleto.detalle||"Consultando datos oficiales…"}</div>
-                          <progress aria-label="Fases de sincronización finalizadas" max={11} value={progresoActasCompleto.completadas||0} style={{width:"100%",accentColor:"#e9c873"}}/>
-                          <small>{progresoActasCompleto.completadas||0}/11 fases finalizadas · {Math.floor((progresoActasCompleto.completadas||0)*100/11)} %</small>
-                          {progresoRankingActas&&<div><small>Jornadas procesadas: {progresoRankingActas.jornada}/{progresoRankingActas.total}</small>
-                            {progresoRankingActas.totalActas>0&&<div>Actas procesadas: {progresoRankingActas.actaActual}/{progresoRankingActas.totalActas}</div>}
-                            <div style={{fontSize:12,marginTop:6}}>Jornadas revisadas: {progresoRankingActas.jornadasRevisadas||0} · Reutilizadas: {progresoRankingActas.jornadasReutilizadas||0}</div>
-                            <div style={{fontSize:12}}>Actas recuperadas: {progresoRankingActas.actasRecuperadas||0} · Reutilizadas: {progresoRankingActas.actasReutilizadas||0} · Parciales: {progresoRankingActas.actasParciales||0} · Aplazadas o en espera: {progresoRankingActas.actasPendientes||0} · Errores: {progresoRankingActas.errores||0}</div>
-                          </div>}
-                        </div>}<div className="subtabs section-switcher partidos-subtabs">
+            <div className="subtabs section-switcher partidos-subtabs">
               <button
                 type="button"
                 className={`subtab ${partidosSubtab === 'marcadores' ? 'active' : ''}`}
@@ -13575,6 +13545,41 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </button>
               )}
             </div>
+            {(isAdmin || esEntrenador(perfil)) && <details className="card agenda-gestion">
+              <summary>Gestión deportiva</summary>
+              <div className="agenda-acciones">
+              <button
+                type="button"
+                className="btn-rsvp partidos-sync-button"
+                title="Sincronizar las cinco categorías desde la FFCV"
+                onClick={actualizarActasCompeticiones}
+                disabled={actualizandoPartidosFfcv || Boolean(progresoActasCompleto) || consultaArchivo?.leyendo}
+              >
+                <RefreshCw size={14} /> {progresoActasCompleto ? (progresoActasCompleto.actual === 0 ? 'Sincronizando calendario y clasificación…' : progresoActasCompleto.actual+'/5 · '+progresoActasCompleto.categoria+' · '+(progresoActasCompleto.detalle||'Preparando')) : 'Sincronizar las 5 categorías'}
+              </button>
+            {gestionPremiosVisible&&<div style={{margin:0}}>
+              <button type="button" className="btn-rsvp" onClick={consultarArchivoClub}
+                disabled={revisandoActas||actualizandoClasificacionLiga} aria-busy={Boolean(consultaArchivo?.leyendo)}>
+                {consultaArchivo?.leyendo?'Consultando Firebase…':'Recuperar actas de Firebase'}
+              </button>
+              {consultaArchivo?.cuenta===cuentaLiga&&consultaArchivo.lineas&&
+                <div role="status" className="info-card-sub" style={{marginTop:8,color:'#fff',whiteSpace:'pre-line',overflowWrap:'anywhere'}}>
+                  {consultaArchivo.lineas.join('\n')}
+                </div>}
+            </div>}
+                        {progresoActasCompleto&&<div role="status" aria-live="polite" style={{margin:"10px 0",color:"#fff"}}>
+                          <IndicadorSincronizacion general={{nombre:progresoActasCompleto.categoria||"FFCV",estado:"procesando"}}/>
+                          <div>{progresoActasCompleto.categoria} · {progresoActasCompleto.detalle||"Consultando datos oficiales…"}</div>
+                          <progress aria-label="Fases de sincronización finalizadas" max={11} value={progresoActasCompleto.completadas||0} style={{width:"100%",accentColor:"#e9c873"}}/>
+                          <small>{progresoActasCompleto.completadas||0}/11 fases finalizadas · {Math.floor((progresoActasCompleto.completadas||0)*100/11)} %</small>
+                          {progresoRankingActas&&<div><small>Jornadas procesadas: {progresoRankingActas.jornada}/{progresoRankingActas.total}</small>
+                            {progresoRankingActas.totalActas>0&&<div>Actas procesadas: {progresoRankingActas.actaActual}/{progresoRankingActas.totalActas}</div>}
+                            <div style={{fontSize:12,marginTop:6}}>Jornadas revisadas: {progresoRankingActas.jornadasRevisadas||0} · Reutilizadas: {progresoRankingActas.jornadasReutilizadas||0}</div>
+                            <div style={{fontSize:12}}>Actas recuperadas: {progresoRankingActas.actasRecuperadas||0} · Reutilizadas: {progresoRankingActas.actasReutilizadas||0} · Parciales: {progresoRankingActas.actasParciales||0} · Aplazadas o en espera: {progresoRankingActas.actasPendientes||0} · Errores: {progresoRankingActas.errores||0}</div>
+                          </div>}
+              </div>}
+              </div>
+            </details>}
             {partidosSubtab !== 'calendario' && (
               <div className="info-card-sub" style={{ marginTop: 8 }}>
                 {partidosSubtab === 'partidos'
@@ -14154,7 +14159,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               };
               const nombreTipoAgenda = item => item.tipoAgenda === 'partido' ? 'Partido' : item.tipoAgenda === 'entrenamiento' ? 'Entrenamiento' : (etiquetasEventoCalendario[item.tipo] || 'Evento');
               const colorTipoAgenda = item => item.tipoAgenda === 'partido' ? '#f4d36a' : item.tipoAgenda === 'entrenamiento' ? '#7dd3fc' : '#86efac';
-              const siglaTipoAgenda = item => item.tipoAgenda === 'partido' ? 'P.' : item.tipoAgenda === 'entrenamiento' ? 'E.' : 'EV';
               const etiquetaCategoriaAgenda = item => {
                 const categoria = String(item.categoria || '').trim();
                 if (!categoria) return 'Club';
@@ -14178,22 +14182,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end', flexWrap: 'wrap' }}><button type="button" className="btn-rsvp no" disabled={guardandoEntrenamiento} onClick={() => setEntrenamientoEditando(null)}>Cancelar</button><button type="submit" className="btn-primary" disabled={guardandoEntrenamiento}>{guardandoEntrenamiento ? 'Guardando…' : 'Guardar cambios'}</button></div>
                   </form>
                 </div>}
-                <div className="card" style={{ padding: 13, border: '1px solid rgba(202,170,53,.34)', borderRadius: 14, background: 'rgba(8,28,52,.88)' }}>
-                <div className="info-card-title" style={{ marginBottom: 9 }}>Consultar calendario</div>
-                <div className="category-bar section-switcher calendario-filtros-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 7, alignItems: 'center' }}>
-                  <button type="button" className={`category-pill ${calendarioCategoriaFiltro === 'todo' ? 'active' : ''}`} aria-pressed={calendarioCategoriaFiltro === 'todo'} onClick={() => setCalendarioCategoriaFiltro('todo')} style={{ gridColumn: '1 / span 2', gridRow: 1, width: '100%', minWidth: 0, justifyContent: 'center' }}>Todo el club</button>
-                  {COMPETICIONES_FFCV.map((cat, indice) => (
-                    <button key={cat} type="button" className={`category-pill ${normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? 'active' : ''}`} aria-pressed={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat)} onClick={() => setCalendarioCategoriaFiltro(cat)} style={{ gridColumn: ((indice+1)%3*2+1)+' / span 2', gridRow: indice < 2 ? 1 : 2, width: '100%', minWidth: 0, justifyContent: 'center' }}>
-                      {String(cat).toLowerCase().includes('valenta') ? <><span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span><span>{cat==='Copa Valenta ♀' ? 'Copa Valenta' : 'Valenta'}</span></> : <TextoConSignoGenero texto={cat} colorTexto={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} colorMasculino={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} />}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}><style>{`@media screen{.calendario-club{min-width:0}.calendario-club .card{min-width:0;border-radius:16px!important}.calendario-club .info-card-title{color:#f4d36a;letter-spacing:.015em}.calendario-club .btn-rsvp{min-height:42px;border-radius:10px}.calendario-club .btn-rsvp[aria-pressed=true]{border-color:#d4af37!important;box-shadow:inset 0 0 0 1px #d4af37}.calendario-club .partido-card{border-radius:14px!important;min-width:0;overflow-wrap:anywhere}.calendario-club .calendario-maps-link{display:inline-block;padding:8px 0;line-height:1.4}.calendario-club .category-pill{min-height:44px}.calendario-club .info-card-sub{line-height:1.5;overflow-wrap:break-word}.calendario-club .partido-card{font-variant-numeric:tabular-nums}.calendario-club .edit-aviso-actions{flex-wrap:wrap;gap:8px}.calendario-club .edit-aviso-actions .btn-rsvp{min-height:44px}.calendario-club button:focus-visible{outline:2px solid #f4d36a;outline-offset:2px}}`}</style>
-                  <section className="card contraste-agenda-avisos" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
-                    <div className="info-card-title"><Calendar size={18} /> Agenda próxima: {calendarioCategoriaFiltro === 'todo' ? 'Todo el club' : calendarioCategoriaFiltro}</div>
-                    <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil, Promoción Valenta y Copa Valenta, junto con entrenamientos y eventos publicados del club.' : `Partidos, entrenamientos y eventos de ${calendarioCategoriaFiltro}.`} Todo ordenado por fecha y hora.</p>
-                    <div className="category-bar section-switcher" style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 10 }}>
+                <ClubSelect aria-label="Categoría del calendario" value={calendarioCategoriaFiltro} onChange={e=>setCalendarioCategoriaFiltro(e.target.value)}>
+                  <option value="todo">Todo el club</option>
+                  {COMPETICIONES_FFCV.map(cat=><option key={cat} value={cat}>{cat}</option>)}
+                </ClubSelect>
+              <div className="calendario-club" style={{ display: 'grid', gap: 8, marginTop: 0 }}><style>{`@media screen{.calendario-club{min-width:0}.calendario-club .card{min-width:0;border-radius:16px!important}.calendario-club .info-card-title{color:#f4d36a;letter-spacing:.015em}.calendario-club .btn-rsvp{min-height:42px;border-radius:10px}.calendario-club .btn-rsvp[aria-pressed=true]{border-color:#d4af37!important;box-shadow:inset 0 0 0 1px #d4af37}.calendario-club .partido-card{border-radius:14px!important;min-width:0;overflow-wrap:anywhere}.calendario-club .calendario-maps-link{display:inline-block;padding:8px 0;line-height:1.4}.calendario-club .category-pill{min-height:44px}.calendario-club .info-card-sub{line-height:1.5;overflow-wrap:break-word}.calendario-club .partido-card{font-variant-numeric:tabular-nums}.calendario-club .edit-aviso-actions{flex-wrap:wrap;gap:8px}.calendario-club .edit-aviso-actions .btn-rsvp{min-height:44px}.calendario-club button:focus-visible{outline:2px solid #f4d36a;outline-offset:2px}}`}</style>
+                  <section className="card contraste-agenda-avisos agenda-compacta" style={{ padding: 8, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
+                    <div className="category-bar section-switcher agenda-tipos" aria-label="Tipo de actividad">
                       {[
                         { value: 'todos', label: 'Todo' },
                         { value: 'partidos', label: 'Partidos' },
@@ -14205,17 +14200,16 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           onClick={() => setCalendarioFiltroTipo(opcion.value)}>{opcion.label}</button>
                       ))}
                     </div>
-                    <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
-                      <button type="button" className={`btn-rsvp ${calendarioVista === 'mes' ? 'active' : ''}`} aria-pressed={calendarioVista === 'mes'} onClick={() => setCalendarioVista('mes')}>Vista mensual</button>
-                      <button type="button" className={`btn-rsvp ${calendarioVista === 'lista' ? 'active' : ''}`} aria-pressed={calendarioVista === 'lista'} onClick={() => setCalendarioVista('lista')}>Ver agenda</button>
+                    <div className="agenda-vistas">
+                      <button type="button" className={`subtab ${calendarioVista === 'mes' ? 'active' : ''}`} aria-pressed={calendarioVista === 'mes'} onClick={() => setCalendarioVista('mes')}>Mes</button>
+                      <button type="button" className={`subtab ${calendarioVista === 'lista' ? 'active' : ''}`} aria-pressed={calendarioVista === 'lista'} onClick={() => setCalendarioVista('lista')}>Agenda</button>
+                      <button type="button" className="btn-rsvp" onClick={()=>{setCalendarioMesVisible(new Date(hoy.getFullYear(),hoy.getMonth(),1));setCalendarioDiaSeleccionado(claveFechaCalendario(hoy));}}>Hoy</button>
                     </div>
                     {calendarioVista === 'mes' ? (
-                      <div style={{ marginTop: 12 }}>
-                        <div style={{display:'flex',justifyContent:'center',marginBottom:8}}><button type="button" className="btn-rsvp" onClick={()=>{setCalendarioMesVisible(new Date(hoy.getFullYear(),hoy.getMonth(),1));setCalendarioDiaSeleccionado(claveFechaCalendario(hoy));}}>Hoy</button></div>
-                        <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:10,marginBottom:10,fontSize:12}}><span style={{flexBasis:'100%',textAlign:'center'}}>Actividades pendientes del mes</span>{['partido','entrenamiento','evento'].map(tipo=><span key={tipo} style={{color:colorTipoAgenda({tipoAgenda:tipo})}}>{resumenMesCalendario.filter(item=>item.tipoAgenda===tipo).length} {tipo==='partido'?'Partidos':tipo==='entrenamiento'?'Entrenamientos':'Eventos'}</span>)}</div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
                           <button type="button" className="btn-rsvp" aria-label="Mes anterior" title="Mes anterior" disabled={calendarioMesVisible <= mesMinimoCalendario} onClick={() => cambiarMesCalendario(-1)} style={{ minWidth: 42 }}>‹</button>
-                          <strong style={{ color: '#f4d36a', textTransform: 'capitalize', textAlign: 'center' }}>{calendarioMesVisible.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</strong>
+                          <strong style={{ color: '#f4d36a', textAlign: 'center' }}>{calendarioMesVisible.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</strong>
                           <button type="button" className="btn-rsvp" aria-label="Mes siguiente" title="Mes siguiente" onClick={() => cambiarMesCalendario(1)} style={{ minWidth: 42 }}>›</button>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 5 }}>
@@ -14225,38 +14219,30 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         </div>
                         <div className="altamira-calendario-mes" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
                           {celdasCalendario.map((fecha, indice) => {
-                            if (!fecha) return <div key={`vacio-${indice}`} style={{ minHeight: 66 }} />;
+                            if (!fecha) return <div key={`vacio-${indice}`} />;
                             const clave = claveFechaCalendario(fecha);
                             const itemsDia = agendaFiltrada.filter(item => claveFechaCalendario(item.fechaCalendario) === clave);
                             const seleccionado = calendarioDiaSeleccionado === clave;
                             const hoyCalendario = claveFechaCalendario(hoy) === clave;
-                            const itemsVisiblesDia = itemsDia;
+                            const tiposDia = [...new Set(itemsDia.map(item=>item.tipoAgenda))];
                             return (
                               <button key={clave} type="button" className="altamira-calendario-dia" onClick={() => setCalendarioDiaSeleccionado(clave)} aria-pressed={seleccionado} aria-current={hoyCalendario?'date':undefined} aria-label={formatoFechaCalendario(fecha)+' · '+itemsDia.length+' actividades'}
-                                style={{ minWidth: 0, minHeight: 94, padding: '5px 2px', borderRadius: 9, border: seleccionado ? '2px solid #f4d36a' : hoyCalendario ? '1px solid #7dd3fc' : '1px solid rgba(255,255,255,.13)', background: seleccionado ? 'rgba(202,170,53,.22)' : 'rgba(255,255,255,.045)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 4 }}>
+                                style={{ minWidth: 0, minHeight: 44, padding: '5px 2px', borderRadius: 9, border: seleccionado ? '2px solid #f4d36a' : hoyCalendario ? '1px solid #7dd3fc' : '1px solid rgba(255,255,255,.13)', background: seleccionado ? 'rgba(202,170,53,.22)' : 'rgba(255,255,255,.045)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                                 <span style={{ fontSize: 13, fontWeight: seleccionado || hoyCalendario ? 900 : 650, color: seleccionado ? '#f4d36a' : '#fff' }}>{fecha.getDate()}</span>
-                                {itemsVisiblesDia.slice(0,3).map((item, itemIndice) => {
-                                  const colorActividad = colorTipoAgenda(item);
-                                  return (
-                                    <span key={item.id || `${clave}-actividad-${itemIndice}`} title={`${nombreTipoAgenda(item)} · ${item.categoria || 'Todo el club'}`}
-                                      style={{ display: 'block', width: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderRadius: 4, padding: '2px 1px', background: item.tipoAgenda === 'partido' ? 'rgba(244,211,106,.18)' : item.tipoAgenda === 'entrenamiento' ? 'rgba(125,211,252,.18)' : 'rgba(134,239,172,.16)', color: colorActividad, fontSize: 10, lineHeight: 1.2, fontWeight: 900, textAlign: 'center' }}>
-                                      {siglaTipoAgenda(item)}
-                                    </span>
-                                  );
-                                })}
-
-                              {itemsVisiblesDia.length>3&&<small className="altamira-calendario-mas">+{itemsVisiblesDia.length-3}</small>}
+                                <span aria-hidden="true" style={{display:'flex',gap:3,minHeight:6}}>
+                                  {tiposDia.map(tipo => <span key={tipo} style={{width:6,height:6,borderRadius:'50%',background:colorTipoAgenda({tipoAgenda:tipo})}} />)}
+                                </span>
                               </button>
                             );
                           })}
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10, fontSize: 10, color: 'rgba(255,255,255,.86)' }}>
-                          <span><strong style={{ color: '#f4d36a' }}>P.</strong> Partido</span>
-                          <span><strong style={{ color: '#7dd3fc' }}>E.</strong> Entrenamiento</span>
-                          <span><strong style={{ color: '#86efac' }}>EV</strong> Evento</span>
-                          <span>Pulsa un día para consultar todas las actividades y categorías.</span>
+                        <div className="agenda-leyenda" aria-label="Actividades pendientes del mes">
+                          {['partido','entrenamiento','evento'].map(tipo=><span key={tipo}>
+                            <i aria-hidden="true" style={{background:colorTipoAgenda({tipoAgenda:tipo})}} />
+                            {resumenMesCalendario.filter(item=>item.tipoAgenda===tipo).length} {tipo==='partido'?'Partidos':tipo==='entrenamiento'?'Entrenos':'Eventos'}
+                          </span>)}
                         </div>
-                        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.12)' }}>
+                        <div style={{ marginTop:8,paddingTop:8,borderTop:'1px solid #547092' }}>
                           <div style={{ color: '#f4d36a', fontWeight: 850, textTransform: 'capitalize', marginBottom: 9 }}>
                             {fechaSeleccionadaCalendario ? formatoFechaCalendario(fechaSeleccionadaCalendario) : 'Día seleccionado'}
                           </div>
@@ -14382,26 +14368,30 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       </div>
                     )}
                   </section>
-                  <section className="card contraste-agenda-avisos" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
-                    <div className="info-card-title"><Calendar size={18} /> Publicar evento del club</div>
+                  <details className="card agenda-gestion">
+                    <summary>Horarios de entrenamientos</summary>
+                    <HorariosEntrenamientosUnificados />
+                  </details>
+                  {puedePublicarAvisos && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) ? (
+                    <details className="card agenda-gestion">
+                      <summary>Gestión de eventos</summary>
+                      <div className="agenda-acciones">
                     <p className="info-card-sub">Directiva y entrenadores pueden añadir reuniones, torneos, convivencias, excursiones y celebraciones. Los eventos se comparten con todos los usuarios del club.</p>
-                    {puedePublicarAvisos && ['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
-                      <form onSubmit={guardarEventoClub} style={{ display: 'grid', gap: 9, marginTop: 12 }}>
+                      <form onSubmit={guardarEventoClub} style={{ display: 'grid', gap: 8, marginTop: 0 }}>
                         <input required maxLength={90} placeholder="Nombre del evento *" value={nuevoEventoClub.titulo} onChange={e => setNuevoEventoClub(v => ({ ...v, titulo: e.target.value }))} />
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                           <ClubSelect value={nuevoEventoClub.tipo} onChange={e => setNuevoEventoClub(v => ({ ...v, tipo: e.target.value }))}>
                             <option value="otro">Otro evento</option><option value="reunion">Reunión</option><option value="torneo">Torneo</option><option value="convivencia">Convivencia</option><option value="excursion">Excursión</option><option value="celebracion">Celebración</option>
                           </ClubSelect>
                           <ClubDate  required value={nuevoEventoClub.fecha} onChange={e => setNuevoEventoClub(v => ({ ...v, fecha: e.target.value }))} />
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                           <input type="time" aria-label="Hora del evento" value={nuevoEventoClub.hora} onChange={e => setNuevoEventoClub(v => ({ ...v, hora: e.target.value }))} />
                           <input maxLength={140} placeholder="Lugar" value={nuevoEventoClub.lugar} onChange={e => setNuevoEventoClub(v => ({ ...v, lugar: e.target.value }))} />
                         </div>
                         <textarea rows="2" maxLength={600} placeholder="Descripción o información adicional" value={nuevoEventoClub.descripcion} onChange={e => setNuevoEventoClub(v => ({ ...v, descripcion: e.target.value }))} />
                         <button type="submit" className="btn-primary" disabled={guardandoEventoClub}>{guardandoEventoClub ? 'Publicando…' : 'Publicar evento'}</button>
                       </form>
-                    )}
                     {errorEventosClub && <div className="empty-state-card" style={{ marginTop: 10 }}>{errorEventosClub}</div>}
                     <button type="button" className="btn-rsvp" style={{ marginTop: 10 }} onClick={cargarEventosClub} disabled={cargandoEventosClub}>
                       <RefreshCw size={14} /> {cargandoEventosClub ? 'Actualizando…' : 'Actualizar agenda'}
@@ -14435,14 +14425,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         )}
                       </div>
                     )}
-                  </section>
-                  <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
-                    <div className="info-card-title"><Calendar size={18} /> Horarios semanales de entrenamientos</div>
-                    <p className="info-card-sub">Consulta los días y las horas de cada equipo por sede.</p>
-                    <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
-                      <HorariosEntrenamientosUnificados />
-                    </div>
-                  </section>
+                      </div>
+                    </details>
+                  ) : <div className="agenda-acciones">
+                    {errorEventosClub && <div className="empty-state-card" style={{ marginTop: 10 }}>{errorEventosClub}</div>}
+                    <button type="button" className="btn-rsvp" style={{ marginTop: 10 }} onClick={cargarEventosClub} disabled={cargandoEventosClub}>
+                      <RefreshCw size={14} /> {cargandoEventosClub ? 'Actualizando…' : 'Actualizar agenda'}
+                    </button>
+                  </div>}
                 </div>
                 </>
               );
