@@ -196,3 +196,11 @@ html body #root main.container.altamira-tema-corporativo[data-vista-altamira="pa
 html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] { margin-bottom:0!important; padding-bottom:0!important; }
 html body #root:has(main.container.altamira-tema-corporativo[data-vista-altamira="partidos"]) footer { margin-top:8px!important; }
 }
+
+/* Navegación deportiva: botones uniformes, sin ocultar accesos autorizados. */
+@media screen {
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .partidos-subtabs, html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-filtro-equipos { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px!important; width:100%!important; overflow:visible!important; height:auto!important; max-height:none!important; padding:0!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .partidos-subtabs > button, html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-filtro-equipos > button { display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; min-width:0!important; min-height:48px!important; height:100%!important; margin:0!important; padding:8px!important; white-space:normal!important; text-align:center!important; box-sizing:border-box!important; background:#173454!important; border:1px solid #caaa35!important; border-radius:12px!important; color:#fff!important; -webkit-text-fill-color:#fff!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .partidos-subtabs > button.active, html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .resultados-filtro-equipos > button.active { background:#24496b!important; color:#f4d36a!important; -webkit-text-fill-color:#f4d36a!important; }
+html body #root main.container.altamira-tema-corporativo[data-vista-altamira="partidos"] .partidos-subtabs > button:last-child:nth-child(odd) { grid-column:1/-1!important; }
+}
