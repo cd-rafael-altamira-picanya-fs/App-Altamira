@@ -9643,7 +9643,7 @@ export default function App() {
         if (nuevo && (!nombreUsuarioActualRef.current || !nuevo.autor || nombreUsuarioActualRef.current!==nuevo.autor.trim().toLowerCase())) dispararNotificacionMovilAviso(nuevo);
       }
       ultimosAvisosSegurosRef.current={clave,ids:new Set(lista.map(a=>a.id))};
-      setLecturaAvisosPiloto({clave,estado:'ok',avisos:lista,error:''});
+      setLecturaAvisosPiloto({clave,estado:'ok',avisos:lista,error:'',consultadoEn:Date.now()});
     } catch (error) {
       if (controlador.signal.aborted) return;
       setLecturaAvisosPiloto(prev=>prev.clave===clave&&prev.estado==='ok'?{...prev,errorActualizacion:error.message||'No se pudo actualizar Noticias.'}:{clave,estado:'error',avisos:[],error:error.message||'No se pudo consultar Noticias.'});
@@ -9668,7 +9668,7 @@ export default function App() {
     setLecturaFichasPiloto(prev=>prev?.clave===clave&&prev.estado==='ok'?prev:{clave,estado:'cargando'});
     try{
       const resultado=await consultarFichasSeguras({usuario:auth.currentUser,perfilId:perfil?.id,signal:controlador.signal});
-      if(!controlador.signal.aborted)setLecturaFichasPiloto({...resultado,clave,estado:'ok'});
+      if(!controlador.signal.aborted)setLecturaFichasPiloto({...resultado,clave,estado:'ok',consultadoEn:Date.now()});
     }catch(error){
       if(!controlador.signal.aborted)setLecturaFichasPiloto(prev=>prev?.clave===clave&&prev.estado==='ok'?{...prev,errorActualizacion:error.message}:{clave,estado:'error',error:error.message});
     }
@@ -13494,7 +13494,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <details className="card" style={{marginTop:16,padding:14,border:'1px solid #CAAA35',background:'#102b55',color:'#fff'}}>
                 <summary style={{color:'#f4d36a',fontWeight:800}}>Información de la aplicación</summary>
                 <div style={{fontSize:12,marginTop:8}}>Versión: {import.meta.env.VITE_APP_VERSION || 'pruebas'} · Diseño Inicio 2027.01</div>
-                <div style={{fontSize:12,marginTop:5}}>Última sincronización de datos: {(() => {try {const t=Number(localStorage.getItem('cdra_last_sync_at'));return t>0 && Number.isFinite(t)?new Date(t).toLocaleString('es-ES'):'Sin registro disponible';}catch{return 'Sin registro disponible';}})()}</div>
+                <div style={{fontSize:12,marginTop:5}}>{LECTURA_PLANTILLA_SEGURA?'Última consulta segura de plantilla: ':'Última sincronización de datos: '}{(() => {try {const t=LECTURA_PLANTILLA_SEGURA?(lecturaFichasPiloto?.clave===alcanceFichasClave?Number(lecturaFichasPiloto?.consultadoEn):0):Number(localStorage.getItem('cdra_last_sync_at'));return t>0 && Number.isFinite(t)?new Date(t).toLocaleString('es-ES'):'Sin registro disponible';}catch{return 'Sin registro disponible';}})()}{LECTURA_PLANTILLA_SEGURA&&lecturaFichasPiloto?.clave===alcanceFichasClave&&lecturaFichasPiloto?.errorActualizacion&&<small style={{display:'block'}}>No se pudo completar la última actualización.</small>}</div>
                 <div style={{display:'grid',gap:8,marginTop:12}}>
                   
                   {(isAdmin || esEntrenador(perfil)) && sesionIniciada && <button type="button" className="btn-rsvp" onClick={()=>{setPartidosSubtab('asistencia');setTab('partidos');}}>Estadísticas de asistencia</button>}
