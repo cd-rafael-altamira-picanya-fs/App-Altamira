@@ -154,3 +154,12 @@ html body #root .directiva-volver-panel {
  html body #root main[data-vista-altamira="avisos"] { padding-bottom:0!important; }
  html body #root:has(main[data-vista-altamira="avisos"]) footer { margin-top:8px!important; }
 }
+
+/* Separación de 8px después del selector y antes del pie. */
+@media screen {
+ html body #root main[data-vista-altamira="avisos"] .club-themed-tabs { margin-bottom:8px!important; }
+ html body #root main[data-vista-altamira="avisos"] > div:has(> .club-themed-tabs) > .club-themed-tabs + * { margin-top:0!important; }
+ html body #root main[data-vista-altamira="avisos"] .training-main-title + div { margin-top:0!important; padding-top:0!important; }
+ html body #root main[data-vista-altamira="avisos"] .training-main-title { margin-bottom:8px!important; }
+ html body #root:has(main[data-vista-altamira="avisos"]) footer { margin-top:8px!important; }
+}
