@@ -176,4 +176,20 @@ const altaPublicaCss = `
 .alta-publica-premium .alta-envio button:disabled{opacity:.6;cursor:not-allowed}
 .alta-publica-premium .alta-envio p{margin:12px 0 0!important}
 @media(max-width:480px){.alta-publica-premium .alta-bloque>div[style*="grid"]{grid-template-columns:minmax(0,1fr)!important}.alta-publica-premium .alta-hero-categories{gap:5px}.alta-publica-premium .alta-hero-categories span{padding:5px 8px}}
+
+/* Ajustes de coherencia visual de la inscripción pública */
+.alta-publica-premium{margin:8px auto!important;box-sizing:border-box;width:100%}
+.alta-publica-premium .alta-hero,.alta-publica-premium .alta-documentos,.alta-publica-premium .alta-bloque,.alta-publica-premium .alta-progreso,.alta-publica-premium .alta-envio{box-sizing:border-box;width:100%;margin:0!important;border:1px solid #caaa35!important;border-radius:14px!important;padding:12px!important}
+.alta-publica-premium .alta-documentos{margin-top:8px!important}
+.alta-publica-premium .alta-form{gap:8px!important;margin:8px 0 0!important}
+.alta-publica-premium .alta-bloque h3{margin:0 0 8px!important;padding-bottom:8px}
+.alta-publica-premium .alta-bloque>div[style*="grid"]{gap:8px!important}
+.alta-publica-premium .alta-bloque input:not([type=checkbox]):not([type=radio]),.alta-publica-premium .alta-bloque textarea,.alta-publica-premium .alta-bloque select{background:#102b46!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #caaa35!important;color-scheme:dark}
+.alta-publica-premium .alta-bloque input::placeholder,.alta-publica-premium .alta-bloque textarea::placeholder{color:#c3d2e3!important;-webkit-text-fill-color:#c3d2e3!important}
+.alta-publica-premium .alta-indice{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+.alta-publica-premium .alta-indice a{box-sizing:border-box;width:100%;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px!important;margin:0!important;border:1px solid #caaa35!important;color:#fff!important;background:#173454!important;overflow-wrap:anywhere}
+.alta-publica-premium .alta-bloque label:has(input[type=checkbox]){margin:6px 0!important;padding:10px!important}
+.alta-publica-premium .alta-bloque p,.alta-publica-premium .alta-envio p{padding:10px!important;margin:8px 0!important}
+body:has(.alta-publica-premium) .navegacion-retorno .btn-rsvp{background:#173454!important;color:#fff!important;border:1px solid #caaa35!important}
+body:has(.alta-publica-premium) .nav-publica .nav-btn{min-height:44px;padding-block:6px!important}
 `;
