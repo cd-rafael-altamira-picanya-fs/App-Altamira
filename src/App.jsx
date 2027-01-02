@@ -5519,7 +5519,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     const tarjetas = Array.isArray(p.tarjetas?.[lado]) ? p.tarjetas[lado].filter(t=>normal(t?.nombre)===nombre) : null;
     const id = String(p.codActa || p.urlPartido || p.id || '');
     if (!id || filas.has(id)) continue;
-    const marcador = String(p.resultado || '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
+    const marcador = marcadorEscolarNoPublicado(p,p.categoria) ? null : String(p.resultado || '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
     const diferencia = marcador ? (Number(marcador[1])-Number(marcador[2]))*(lado==='local'?1:-1) : null;
     const goles = anotaciones?.length ?? null;
     filas.set(id,{id,temp,fecha,orden:year*10000+month*100+Number(m?m[1]:iso[3]),jornada:p.jornada || '—',rival:p.rival,categoria:p.categoria,titular,suplente:!titular&&suplente,goles,anotaciones,participacion,minutosDisputados,tarjetas,resultado:diferencia===null?'—':diferencia>0?'Victoria':diferencia<0?'Derrota':'Empate'});
@@ -5538,7 +5538,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     <div>Titularidades: {contar(x=>x.titular)} · Suplencias: {contar(x=>x.suplente)}</div>
     <div>Goles contrastados: {datos.some(x=>x.goles!==null)?datos.reduce((n,x)=>n+(x.goles??0),0):'Sin datos'}</div>
     <div>Tarjetas identificadas: {datos.some(x=>x.tarjetas?.length)?['amarilla','doble_amarilla','roja'].map((tipo,i)=>(['Amarillas','Doble amarilla','Rojas'][i])+': '+datos.reduce((n,x)=>n+(x.tarjetas||[]).filter(t=>t.tarjeta===tipo).length,0)).join(' · '):'Sin eventos identificados'}</div>
-    <div>Resultados de convocatorias: {contar(x=>x.resultado==='Victoria')} V · {contar(x=>x.resultado==='Empate')} E · {contar(x=>x.resultado==='Derrota')} D</div>
+    <div>Resultados de convocatorias: {contar(x=>x.resultado==='Victoria')} V · {contar(x=>x.resultado==='Empate')} E · {contar(x=>x.resultado==='Derrota')} D · {contar(x=>x.resultado==='—')} pendientes de contraste</div>
     <div>Ausencias justificadas: {marcas.filter(x=>x.estado==='justificada').length} · Retrasos: {marcas.filter(x=>x.estado==='retraso').length}</div><div>Asistencia efectiva: {errorAsistencia || (asistencia===null?'Cargando…':sesionesComputables?Math.round(presentes/sesionesComputables*100)+'% ('+presentes+'/'+sesionesComputables+' sesiones computables)':'Sin registros')}</div>
     <p className="info-card-sub">Figurar como suplente no acredita minutos disputados. Los totales son parciales si faltan actas.</p>
     <div className="info-card-title">Historial por jornada</div>
