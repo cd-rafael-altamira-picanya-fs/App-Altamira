@@ -17222,7 +17222,7 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
       ? minutosGolAcreditado(p,ficha,jugador) : minutosDelJugador(p,lado,(n,d)=>identifica(n,p,d));
     const goles=minutos?.length ?? null;
     if(!presenciaIdentificada&&!(goles>0))continue;
-    const participo=Boolean(goles>0||ficha&&!ficha.participacionEnRevision&&ficha.participacion!=='no_disputada');
+    const participo=Boolean(goles>0||ficha&&ficha.participacion!=='no_disputada'&&(!ficha.participacionEnRevision||ficha.participacion==='confirmada'||Number(ficha.minutosDisputados)>0));
     const participacionHito=participo;
     const fila={codActa:id,participo,participacionHito,presenciaIdentificada,goles,minutos,fecha,rival:String(p.rival||(lado==='local'?p.visitante:p.local)||'')};
     if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);
